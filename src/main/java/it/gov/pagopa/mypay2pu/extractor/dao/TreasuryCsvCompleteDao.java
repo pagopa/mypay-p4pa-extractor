@@ -69,9 +69,9 @@ public class TreasuryCsvCompleteDao {
     int limit,
     int offset
   ) {
-    List<String> values = logicalKeys instanceof LogicalKeyCollection.Single single ? single.values() : List.of();
-    List<Object[]> pairs = logicalKeys instanceof LogicalKeyCollection.Paired paired
-      ? QueryUtils.pairValues(paired.pairs())
+    List<String> values = logicalKeys instanceof LogicalKeyCollection.Single(var singleValues) ? singleValues : List.of();
+    List<Object[]> pairs = logicalKeys instanceof LogicalKeyCollection.Paired(var keyPairs)
+      ? QueryUtils.pairValues(keyPairs)
       : List.of();
     return QueryUtils.buildPaginatedFilterParams(limit, offset)
       .addValue("ipaCode", ipaCode)
