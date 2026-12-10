@@ -13,7 +13,7 @@ import it.gov.pagopa.mypay2pu.extractor.service.export.CsvPartitionWriterService
 import it.gov.pagopa.mypay2pu.extractor.service.export.SplitByIpaCodeBaseExportProcessingService;
 import it.gov.pagopa.mypay2pu.extractor.service.files.CsvService;
 import it.gov.pagopa.mypay2pu.extractor.utils.DateTimeUtils;
-import it.gov.pagopa.mypay2pu.extractor.validation.ValueLogicalKeyValidator;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyParser;
 import jakarta.validation.Validator;
 import org.springframework.stereotype.Service;
 
@@ -63,7 +63,7 @@ public class PaymentNotificationExportProcessingService
   @Override
   protected List<PaymentNotification> retrieveData(String ipaCode, ExtractionRequest request, int pageSize, int offset) {
     ExtractionFilters filters = request.getFilters();
-    List<String> iuds = ValueLogicalKeyValidator.parseLogicalKey(
+    List<String> iuds = LogicalKeyParser.parseValues(
       filters != null ? filters.getLogicalKey() : null
     );
     return paymentNotificationDao.findByFilters(

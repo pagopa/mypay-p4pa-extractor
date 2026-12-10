@@ -48,6 +48,7 @@ class TreasuryCsvCompleteDaoTest {
     List<String> parameters = List.of(
       "ipaCode",
       "skipYear2codeBollettaPairsFilter",
+      "billYears",
       "year2codeBollettaPairs",
       "skipUpdatedFromFilter",
       "updatedFrom",
@@ -66,6 +67,7 @@ class TreasuryCsvCompleteDaoTest {
     mockQuery(params ->
       "IPA1".equals(params.getValue("ipaCode"))
         && Boolean.TRUE.equals(params.getValue("skipYear2codeBollettaPairsFilter"))
+        && java.util.Collections.singletonList(null).equals(params.getValue("billYears"))
         && hasPair(params, "year2codeBollettaPairs", null, null)
         && Boolean.TRUE.equals(params.getValue("skipUpdatedFromFilter"))
         && params.getValue("updatedFrom") == null
@@ -99,10 +101,30 @@ class TreasuryCsvCompleteDaoTest {
 
     assertEquals(List.of(), dao.findByFilters(
       "IPA1",
-      filters("2024,2024,2025|BOL001,BOL002,BOL003", null, null),
+      filters("2024|BOL001,2024|BOL002,2025|BOL003", null, null),
       50,
       0
     ));
+  }
+
+  @Test
+  void givenMixedBollettaFilterWhenFindByFiltersThenThrowBeforeQuery() {
+    TreasuryCsvCompleteDao dao = buildDao();
+    TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters filters = filters("2025|A,2026", null, null);
+
+    assertThrows(IllegalArgumentException.class, () -> dao.findByFilters("IPA1", filters, 50, 0));
+  }
+
+  @Test
+  void givenYearsOnlyWhenFindByFiltersThenApplyYearFilter() {
+    TreasuryCsvCompleteDao dao = buildDao();
+    mockQuery(params ->
+      Boolean.FALSE.equals(params.getValue("skipYear2codeBollettaPairsFilter"))
+        && List.of("2025", "2026").equals(params.getValue("billYears"))
+        && hasPair(params, "year2codeBollettaPairs", null, null)
+    );
+
+    assertEquals(List.of(), dao.findByFilters("IPA1", filters("2025,2026", null, null), 50, 0));
   }
 
   @Test
@@ -158,6 +180,7 @@ class TreasuryCsvCompleteDaoTest {
     assertTrue(sql.contains("e.cod_ipa_ente = :ipaCode"));
     assertTrue(sql.contains("ft.cod_id_univoco_flusso IS NOT NULL"));
     assertTrue(sql.contains(":skipYear2codeBollettaPairsFilter = TRUE"));
+    assertTrue(sql.contains("OR ft.de_anno_bolletta IN (:billYears)"));
     assertTrue(sql.contains("(ft.de_anno_bolletta, ft.cod_bolletta) IN (:year2codeBollettaPairs)"));
     assertTrue(!sql.contains("skipAnnoBollettaFilter"));
     assertTrue(!sql.contains("skipCodBollettaFilter"));

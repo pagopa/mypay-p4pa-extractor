@@ -18,61 +18,38 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PairedLogicalKeyValidatorTest {
 
-  private static final String EMPTY_PAIR_MESSAGE =
-    "filters.logicalKey must contain two non-empty comma-separated lists";
+  private static final String EMPTY_LIST_MESSAGE =
+    "filters.logicalKey must be a non-empty comma-separated list";
   private static final String INVALID_SEPARATOR_MESSAGE =
-    "filters.logicalKey must contain exactly one vertical bar";
+    "filters.logicalKey values must contain at most one vertical bar";
   private static final String EMPTY_VALUE_MESSAGE =
     "filters.logicalKey must not contain empty values";
 
   private final PairedLogicalKeyValidator validator = new PairedLogicalKeyValidator();
 
-  @ParameterizedTest
-  @MethodSource("parsedLogicalKeys")
-  void givenParsableLogicalKeyWhenParseThenReturnBothTrimmedLists(
-    String logicalKey, LogicalKeyPair expectedPair) {
-    LogicalKeyPair result = PairedLogicalKeyValidator.parseLogicalKey(logicalKey);
-
-    assertEquals(expectedPair, result);
-  }
-
-  private static Stream<Arguments> parsedLogicalKeys() {
-    return Stream.of(
-      Arguments.of(null, new LogicalKeyPair(List.of(), List.of())),
-      Arguments.of("left|right", new LogicalKeyPair(List.of("left"), List.of("right"))),
-      Arguments.of(" value1 , value2 | value3,value4 ",
-        new LogicalKeyPair(List.of("value1", "value2"), List.of("value3", "value4")))
-    );
-  }
-
-  @ParameterizedTest
-  @MethodSource("invalidLogicalKeys")
-  void givenInvalidLogicalKeyWhenParseThenThrowIllegalArgumentException(
-    String logicalKey, String expectedMessage) {
-    IllegalArgumentException exception = assertThrows(
-      IllegalArgumentException.class,
-      () -> PairedLogicalKeyValidator.parseLogicalKey(logicalKey)
-    );
-
-    assertEquals(expectedMessage, exception.getMessage());
-  }
-
   private static Stream<Arguments> invalidLogicalKeys() {
     return Stream.of(
-      Arguments.of("", EMPTY_PAIR_MESSAGE),
-      Arguments.of(" ", EMPTY_PAIR_MESSAGE),
-      Arguments.of("value", INVALID_SEPARATOR_MESSAGE),
+      Arguments.of("", EMPTY_LIST_MESSAGE),
+      Arguments.of(" ", EMPTY_LIST_MESSAGE),
       Arguments.of("value|other|third", INVALID_SEPARATOR_MESSAGE),
-      Arguments.of("value|", "filters.logicalKey must be a non-empty comma-separated list"),
-      Arguments.of("|value", "filters.logicalKey must be a non-empty comma-separated list"),
-      Arguments.of("value,|other", EMPTY_VALUE_MESSAGE),
-      Arguments.of("value|other,", EMPTY_VALUE_MESSAGE)
+      Arguments.of("value|", EMPTY_VALUE_MESSAGE),
+      Arguments.of("|value", EMPTY_VALUE_MESSAGE),
+      Arguments.of("value| ", EMPTY_VALUE_MESSAGE),
+      Arguments.of("value|other,", EMPTY_VALUE_MESSAGE),
+      Arguments.of("value,,other", EMPTY_VALUE_MESSAGE),
+      Arguments.of("2025|A,2026", "filters.logicalKey must not mix single values and pairs"),
+      Arguments.of("2026,2025|A", "filters.logicalKey must not mix single values and pairs")
     );
   }
 
-  @Test
-  void givenValidRequestWhenValidateThenNoExceptionThrown() {
-    assertDoesNotThrow(() -> validator.validate(requestWithLogicalKey("value1,value2|value3,value4")));
+  @ParameterizedTest
+  @MethodSource("validLogicalKeys")
+  void givenValidRequestWhenValidateThenNoExceptionThrown(String logicalKey) {
+    assertDoesNotThrow(() -> validator.validate(requestWithLogicalKey(logicalKey)));
+  }
+
+  private static Stream<String> validLogicalKeys() {
+    return Stream.of("2025|A,2025|B,2026|C", "2025,2026");
   }
 
   @ParameterizedTest

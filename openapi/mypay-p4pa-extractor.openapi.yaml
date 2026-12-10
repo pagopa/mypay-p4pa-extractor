@@ -173,22 +173,25 @@ components:
           description: |-
             Optional filter whose format depends on `fileTypes`.
 
+            For paired filters, use either comma-separated `first|second` pairs or a comma-separated list of first values matching any second value. Do not mix single values and pairs. Both components must be non-empty when `|` is present.
+            The former `first1,first2|second1,second2` format is no longer supported.
+
             - `ORGANIZATIONS`: not used.
             - `ORG_SIL_SERVICES`: not used.
             - `DEBT_POSITIONS_TYPE`: comma-separated `debtPositionTypeCode` values (example: `TARI,TASI`).
             - `DEBT_POSITIONS_TYPE_ORG`: comma-separated `debtPositionTypeOrgCode` values (example: `TARI,TASI`).
             - `DEBT_POSITIONS`: comma-separated `iuv` values (example: `0101234567890001,0101234567890002`).
             - `DEBT_POSITIONS_PAID`: comma-separated `iuv` values.
-            - `DEBT_POSITIONS_TYPE_ORG_OPERATORS`: two comma-separated lists separated by `|`, in the form `operatorFiscalCodes|debtPositionTypeOrgCodes`; values at the same position form a pair.
+            - `DEBT_POSITIONS_TYPE_ORG_OPERATORS`: `debtPositionTypeOrgCode|operatorFiscalCode` pairs (example: `TARI|CF1,TASI|CF2`) or standalone `debtPositionTypeOrgCode` values (example: `TARI,TASI`).
             - `PAYMENT_NOTIFICATION`: comma-separated IUD filter values (example: `IUD-1,IUD-2`).
             - `PAYMENTS_REPORTING_MYPAY`: comma-separated flow identifier values (example: `FLOW-1,FLOW-2`).
-            - `TREASURY_CSV_COMPLETE`: two comma-separated bill-filter lists separated by `|`, in the form `billYears|billCodes` (example: `2024,2025|BOL001,BOL002`); values at the same position form a bill pair.
+            - `TREASURY_CSV_COMPLETE`: `billYear|billCode` pairs or standalone `billYear` values (example: `2025|A,2025|B,2026|C`).
             - `ASSESSMENTS`: comma-separated `assessmentName` values.
             - `ASSESSMENTS_REGISTRY`: comma-separated `debtPositionTypeOrgCode` values.
           examples:
             - "TAX"
             - "TAX,TARI,TASI"
-            - "2024,2025|BOL001,BOL002"
+            - "2025|A,2025|B,2026|C"
     ExtractionAcceptedResponse:
       type: object
       required:

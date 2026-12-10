@@ -4,8 +4,8 @@ import it.gov.pagopa.mypay2pu.extractor.model.mpv4.TreasuryCsvComplete;
 import it.gov.pagopa.mypay2pu.extractor.utils.DateTimeUtils;
 import it.gov.pagopa.mypay2pu.extractor.utils.QueryUtils;
 import it.gov.pagopa.mypay2pu.extractor.service.SqlLoader;
-import it.gov.pagopa.mypay2pu.extractor.validation.LogicalKeyPair;
-import it.gov.pagopa.mypay2pu.extractor.validation.PairedLogicalKeyValidator;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyCollection;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyParser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.DataClassRowMapper;
@@ -16,6 +16,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
 import java.time.OffsetDateTime;
+import java.util.Collections;
 import java.util.List;
 
 @Repository
@@ -51,31 +52,36 @@ public class TreasuryCsvCompleteDao {
     TreasuryCsvCompleteFilters effectiveFilters = filters != null
       ? filters
       : new TreasuryCsvCompleteFilters(null, null, null);
-    LogicalKeyPair year2codeBollettaPairs = PairedLogicalKeyValidator.parseLogicalKey(
+    LogicalKeyCollection logicalKeys = LogicalKeyParser.parsePaired(
       effectiveFilters.bollettaFilter()
     );
     return mypivotJdbcTemplate.query(
       findByFiltersSql,
-      buildParams(ipaCode, year2codeBollettaPairs, effectiveFilters, limit, offset),
+      buildParams(ipaCode, logicalKeys, effectiveFilters, limit, offset),
       TREASURY_CSV_COMPLETE_ROW_MAPPER
     );
   }
 
   private MapSqlParameterSource buildParams(
     String ipaCode,
-    LogicalKeyPair year2codeBollettaPairs,
+    LogicalKeyCollection logicalKeys,
     TreasuryCsvCompleteFilters filters,
     int limit,
     int offset
   ) {
-    boolean skipYear2codeBollettaPairsFilter =
-      year2codeBollettaPairs.left().isEmpty() || year2codeBollettaPairs.right().isEmpty();
+    List<String> values = logicalKeys instanceof LogicalKeyCollection.Single single ? single.values() : List.of();
+    List<Object[]> pairs = logicalKeys instanceof LogicalKeyCollection.Paired paired
+      ? QueryUtils.pairValues(paired.pairs())
+      : List.of();
     return QueryUtils.buildPaginatedFilterParams(limit, offset)
       .addValue("ipaCode", ipaCode)
-      .addValue("skipYear2codeBollettaPairsFilter", skipYear2codeBollettaPairsFilter)
-      .addValue("year2codeBollettaPairs", skipYear2codeBollettaPairsFilter
-        ? java.util.Collections.singletonList(new Object[]{null, null})
-        : QueryUtils.pairValues(year2codeBollettaPairs.left(), year2codeBollettaPairs.right()))
+      .addValue("skipYear2codeBollettaPairsFilter", logicalKeys.isEmpty())
+      .addValue("billYears", values.isEmpty()
+        ? Collections.singletonList(null)
+        : values)
+      .addValue("year2codeBollettaPairs", pairs.isEmpty()
+        ? Collections.singletonList(new Object[]{null, null})
+        : pairs)
       .addValue("skipUpdatedFromFilter", filters.updatedFrom() == null)
       .addValue("updatedFrom", DateTimeUtils.toLocalDateTime(filters.updatedFrom()))
       .addValue("skipUpdatedToFilter", filters.updatedTo() == null)
