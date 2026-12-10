@@ -4,8 +4,7 @@ import it.gov.pagopa.mypay2pu.extractor.model.mpv4.TreasuryCsvComplete;
 import it.gov.pagopa.mypay2pu.extractor.utils.DateTimeUtils;
 import it.gov.pagopa.mypay2pu.extractor.utils.QueryUtils;
 import it.gov.pagopa.mypay2pu.extractor.service.SqlLoader;
-import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyCollection;
-import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyParser;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyPair;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.DataClassRowMapper;
@@ -51,37 +50,32 @@ public class TreasuryCsvCompleteDao {
     }
     TreasuryCsvCompleteFilters effectiveFilters = filters != null
       ? filters
-      : new TreasuryCsvCompleteFilters(null, null, null);
-    LogicalKeyCollection logicalKeys = LogicalKeyParser.parsePaired(
-      effectiveFilters.bollettaFilter()
-    );
+      : new TreasuryCsvCompleteFilters(List.of(), List.of(), null, null);
     return mypivotJdbcTemplate.query(
       findByFiltersSql,
-      buildParams(ipaCode, logicalKeys, effectiveFilters, limit, offset),
+      buildParams(ipaCode, effectiveFilters, limit, offset),
       TREASURY_CSV_COMPLETE_ROW_MAPPER
     );
   }
 
   private MapSqlParameterSource buildParams(
     String ipaCode,
-    LogicalKeyCollection logicalKeys,
     TreasuryCsvCompleteFilters filters,
     int limit,
     int offset
   ) {
-    List<String> values = logicalKeys instanceof LogicalKeyCollection.Single(var singleValues) ? singleValues : List.of();
-    List<Object[]> pairs = logicalKeys instanceof LogicalKeyCollection.Paired(var keyPairs)
-      ? QueryUtils.pairValues(keyPairs)
-      : List.of();
+    List<String> billYears = filters.billYears();
+    List<LogicalKeyPair> billYearCodePairs = filters.billYearCodePairs();
+    boolean skipBillFilter = billYears.isEmpty() && billYearCodePairs.isEmpty();
     return QueryUtils.buildPaginatedFilterParams(limit, offset)
       .addValue("ipaCode", ipaCode)
-      .addValue("skipYear2codeBollettaPairsFilter", logicalKeys.isEmpty())
-      .addValue("billYears", values.isEmpty()
+      .addValue("skipYear2codeBollettaPairsFilter", skipBillFilter)
+      .addValue("billYears", billYears.isEmpty()
         ? Collections.singletonList(null)
-        : values)
-      .addValue("year2codeBollettaPairs", pairs.isEmpty()
+        : billYears)
+      .addValue("year2codeBollettaPairs", billYearCodePairs.isEmpty()
         ? Collections.singletonList(new Object[]{null, null})
-        : pairs)
+        : QueryUtils.pairValues(billYearCodePairs))
       .addValue("skipUpdatedFromFilter", filters.updatedFrom() == null)
       .addValue("updatedFrom", DateTimeUtils.toLocalDateTime(filters.updatedFrom()))
       .addValue("skipUpdatedToFilter", filters.updatedTo() == null)
@@ -89,7 +83,8 @@ public class TreasuryCsvCompleteDao {
   }
 
   public record TreasuryCsvCompleteFilters(
-    String bollettaFilter,
+    List<String> billYears,
+    List<LogicalKeyPair> billYearCodePairs,
     OffsetDateTime updatedFrom,
     OffsetDateTime updatedTo
   ) {

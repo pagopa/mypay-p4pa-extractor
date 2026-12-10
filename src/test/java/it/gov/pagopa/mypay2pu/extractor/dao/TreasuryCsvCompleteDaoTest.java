@@ -4,6 +4,7 @@ import it.gov.pagopa.mypay2pu.extractor.model.mpv4.TreasuryCsvComplete;
 import it.gov.pagopa.mypay2pu.extractor.service.SqlLoader;
 import it.gov.pagopa.mypay2pu.extractor.utils.SqlTestUtils;
 import it.gov.pagopa.mypay2pu.extractor.utils.TestUtils;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyPair;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -101,18 +102,13 @@ class TreasuryCsvCompleteDaoTest {
 
     assertEquals(List.of(), dao.findByFilters(
       "IPA1",
-      filters("2024|BOL001,2024|BOL002,2025|BOL003", null, null),
+      filters(List.of(), List.of(
+        new LogicalKeyPair("2024", "BOL001"),
+        new LogicalKeyPair("2024", "BOL002"),
+        new LogicalKeyPair("2025", "BOL003")), null, null),
       50,
       0
     ));
-  }
-
-  @Test
-  void givenMixedBollettaFilterWhenFindByFiltersThenThrowBeforeQuery() {
-    TreasuryCsvCompleteDao dao = buildDao();
-    TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters filters = filters("2025|A,2026", null, null);
-
-    assertThrows(IllegalArgumentException.class, () -> dao.findByFilters("IPA1", filters, 50, 0));
   }
 
   @Test
@@ -124,7 +120,7 @@ class TreasuryCsvCompleteDaoTest {
         && hasPair(params, "year2codeBollettaPairs", null, null)
     );
 
-    assertEquals(List.of(), dao.findByFilters("IPA1", filters("2025,2026", null, null), 50, 0));
+    assertEquals(List.of(), dao.findByFilters("IPA1", filters(List.of("2025", "2026"), List.of(), null, null), 50, 0));
   }
 
   @Test
@@ -138,7 +134,7 @@ class TreasuryCsvCompleteDaoTest {
         && Boolean.TRUE.equals(params.getValue("skipUpdatedToFilter"))
     );
 
-    assertEquals(List.of(), dao.findByFilters("IPA1", filters(null, updatedFrom, null), 50, 0));
+    assertEquals(List.of(), dao.findByFilters("IPA1", filters(List.of(), List.of(), updatedFrom, null), 50, 0));
   }
 
   @Test
@@ -152,7 +148,7 @@ class TreasuryCsvCompleteDaoTest {
         && Boolean.FALSE.equals(params.getValue("skipUpdatedToFilter"))
     );
 
-    assertEquals(List.of(), dao.findByFilters("IPA1", filters(null, null, updatedTo), 50, 0));
+    assertEquals(List.of(), dao.findByFilters("IPA1", filters(List.of(), List.of(), null, updatedTo), 50, 0));
   }
 
   @Test
@@ -241,12 +237,14 @@ class TreasuryCsvCompleteDaoTest {
   }
 
   private TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters filters(
-    String bollettaFilter,
+    List<String> billYears,
+    List<LogicalKeyPair> billYearCodePairs,
     OffsetDateTime updatedFrom,
     OffsetDateTime updatedTo
   ) {
     return new TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters(
-      bollettaFilter,
+      billYears,
+      billYearCodePairs,
       updatedFrom,
       updatedTo
     );

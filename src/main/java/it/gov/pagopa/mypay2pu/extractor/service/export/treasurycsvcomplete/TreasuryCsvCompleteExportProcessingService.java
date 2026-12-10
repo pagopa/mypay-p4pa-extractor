@@ -12,6 +12,9 @@ import it.gov.pagopa.mypay2pu.extractor.service.FileArchiverService;
 import it.gov.pagopa.mypay2pu.extractor.service.export.CsvPartitionWriterService;
 import it.gov.pagopa.mypay2pu.extractor.service.export.SplitByIpaCodeBaseExportProcessingService;
 import it.gov.pagopa.mypay2pu.extractor.service.files.CsvService;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyCollection;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyPair;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyParser;
 import jakarta.validation.Validator;
 import org.springframework.stereotype.Service;
 
@@ -61,10 +64,15 @@ public class TreasuryCsvCompleteExportProcessingService
   @Override
   protected List<TreasuryCsvComplete> retrieveData(String ipaCode, ExtractionRequest request, int pageSize, int offset) {
     ExtractionFilters filters = request.getFilters();
+    LogicalKeyCollection billFilter = LogicalKeyParser.parsePaired(filters != null ? filters.getLogicalKey() : null);
+    List<String> billYears = billFilter instanceof LogicalKeyCollection.Single(var years) ? years : List.of();
+    List<LogicalKeyPair> billYearCodePairs =
+      billFilter instanceof LogicalKeyCollection.Paired(var yearCodePairs) ? yearCodePairs : List.of();
     return treasuryCsvCompleteDao.findByFilters(
       ipaCode,
       new TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters(
-        filters != null ? filters.getLogicalKey() : null,
+        billYears,
+        billYearCodePairs,
         filters != null ? filters.getDateFrom() : null,
         filters != null ? filters.getDateTo() : null
       ),

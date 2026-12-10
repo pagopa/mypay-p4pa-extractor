@@ -12,6 +12,8 @@ import it.gov.pagopa.mypay2pu.extractor.service.FileArchiverService;
 import it.gov.pagopa.mypay2pu.extractor.service.export.CsvPartitionWriterService;
 import it.gov.pagopa.mypay2pu.extractor.service.export.SplitByIpaCodeBaseExportProcessingService;
 import it.gov.pagopa.mypay2pu.extractor.service.files.CsvService;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyCollection;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyPair;
 import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyParser;
 import jakarta.validation.Validator;
 import org.springframework.stereotype.Service;
@@ -59,9 +61,18 @@ public class DebtPositionsTypeOrgOperatorsExportProcessingService extends SplitB
   @Override
   protected List<DebtPositionsTypeOrgOperators> retrieveData(String ipaCode, ExtractionRequest request, int pageSize, int offset) {
     ExtractionFilters filters = request.getFilters();
+    LogicalKeyCollection debtPositionTypeOrgOperatorFilter =
+      LogicalKeyParser.parsePaired(filters != null ? filters.getLogicalKey() : null);
+    List<String> debtPositionTypeOrgCodes =
+      debtPositionTypeOrgOperatorFilter instanceof LogicalKeyCollection.Single(var codes)
+        ? codes : List.of();
+    List<LogicalKeyPair> debtPositionTypeOrgCodeOperatorFiscalCodePairs =
+      debtPositionTypeOrgOperatorFilter instanceof LogicalKeyCollection.Paired(var codeFiscalCodePairs)
+        ? codeFiscalCodePairs : List.of();
     return debtPositionsTypeOrgOperatorsDao.findByFilters(
       ipaCode,
-      LogicalKeyParser.parsePaired(filters != null ? filters.getLogicalKey() : null),
+      debtPositionTypeOrgCodes,
+      debtPositionTypeOrgCodeOperatorFiscalCodePairs,
       pageSize,
       offset
     );

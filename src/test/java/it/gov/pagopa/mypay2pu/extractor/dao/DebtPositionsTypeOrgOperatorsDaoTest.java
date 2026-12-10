@@ -3,7 +3,6 @@ package it.gov.pagopa.mypay2pu.extractor.dao;
 import it.gov.pagopa.mypay2pu.extractor.model.mp4.DebtPositionsTypeOrgOperators;
 import it.gov.pagopa.mypay2pu.extractor.service.SqlLoader;
 import it.gov.pagopa.mypay2pu.extractor.utils.SqlTestUtils;
-import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyCollection;
 import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyPair;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -76,9 +75,10 @@ class DebtPositionsTypeOrgOperatorsDaoTest {
 
     List<DebtPositionsTypeOrgOperators> result = dao.findByFilters(
       "IPA_CODE",
-      new LogicalKeyCollection.Paired(List.of(
+      List.of(),
+      List.of(
         new LogicalKeyPair("TYPE_ORG_CODE_1", "OPERATOR_CF_1"),
-        new LogicalKeyPair("TYPE_ORG_CODE_2", "OPERATOR_CF_2"))),
+        new LogicalKeyPair("TYPE_ORG_CODE_2", "OPERATOR_CF_2")),
       50,
       100
     );
@@ -99,8 +99,7 @@ class DebtPositionsTypeOrgOperatorsDaoTest {
       same(DebtPositionsTypeOrgOperatorsDao.ROW_MAPPER)
     )).thenReturn(List.of());
 
-    LogicalKeyCollection keys = new LogicalKeyCollection.Single(List.of());
-    assertEquals(List.of(), dao.findByFilters("IPA_CODE", keys, 50, 0));
+    assertEquals(List.of(), dao.findByFilters("IPA_CODE", List.of(), List.of(), 50, 0));
   }
 
   @Test
@@ -124,19 +123,19 @@ class DebtPositionsTypeOrgOperatorsDaoTest {
       same(DebtPositionsTypeOrgOperatorsDao.ROW_MAPPER)
     )).thenReturn(List.of());
 
-    LogicalKeyCollection keys = new LogicalKeyCollection.Single(List.of("TYPE_1", "TYPE_2"));
-    assertEquals(List.of(), dao.findByFilters("IPA_CODE", keys, 50, 0));
+    assertEquals(List.of(), dao.findByFilters("IPA_CODE", List.of("TYPE_1", "TYPE_2"), List.of(), 50, 0));
   }
 
   @Test
   void givenInvalidLimitWhenFindByFiltersThenThrowIllegalArgumentException() {
     DebtPositionsTypeOrgOperatorsDao dao = buildDao();
-    LogicalKeyCollection keys = new LogicalKeyCollection.Paired(List.of(new LogicalKeyPair("TYPE_ORG_CODE", "OPERATOR_CF")));
+    List<LogicalKeyPair> typeOrgCodeOperatorFiscalCodePairs =
+      List.of(new LogicalKeyPair("TYPE_ORG_CODE", "OPERATOR_CF"));
 
     IllegalArgumentException exception = assertThrows(
       IllegalArgumentException.class,
       () -> {
-        dao.findByFilters("IPA_CODE", keys, 0, 100);
+        dao.findByFilters("IPA_CODE", List.of(), typeOrgCodeOperatorFiscalCodePairs, 0, 100);
       }
     );
 

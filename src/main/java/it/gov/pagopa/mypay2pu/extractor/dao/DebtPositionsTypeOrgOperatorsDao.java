@@ -3,7 +3,7 @@ package it.gov.pagopa.mypay2pu.extractor.dao;
 import it.gov.pagopa.mypay2pu.extractor.model.mp4.DebtPositionsTypeOrgOperators;
 import it.gov.pagopa.mypay2pu.extractor.utils.QueryUtils;
 import it.gov.pagopa.mypay2pu.extractor.service.SqlLoader;
-import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyCollection;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyPair;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.RowMapper;
@@ -31,40 +31,40 @@ public class DebtPositionsTypeOrgOperatorsDao {
   }
 
   public List<DebtPositionsTypeOrgOperators> findByFilters(String ipaCode,
-                                                           LogicalKeyCollection logicalKeys,
+                                                           List<String> debtPositionTypeOrgCodes,
+                                                           List<LogicalKeyPair> debtPositionTypeOrgCodeOperatorFiscalCodePairs,
                                                            int limit,
                                                            int offset) {
     return mp4JdbcTemplate.query(
       findByFiltersSql,
-      buildParams(ipaCode, logicalKeys, limit, offset),
+      buildParams(ipaCode, debtPositionTypeOrgCodes, debtPositionTypeOrgCodeOperatorFiscalCodePairs, limit, offset),
       ROW_MAPPER
     );
   }
 
   private MapSqlParameterSource buildParams(String ipaCode,
-                                            LogicalKeyCollection logicalKeys,
+                                            List<String> debtPositionTypeOrgCodes,
+                                            List<LogicalKeyPair> debtPositionTypeOrgCodeOperatorFiscalCodePairs,
                                             int limit,
                                             int offset) {
-    List<String> values = logicalKeys instanceof LogicalKeyCollection.Single(var singleValues) ? singleValues : List.of();
-    List<Object[]> pairs = logicalKeys instanceof LogicalKeyCollection.Paired(var keyPairs)
-      ? QueryUtils.pairValues(keyPairs)
-      : List.of();
+    boolean skipDebtPositionTypeOrgOperatorFilter = debtPositionTypeOrgCodes.isEmpty()
+      && debtPositionTypeOrgCodeOperatorFiscalCodePairs.isEmpty();
     return QueryUtils.buildPaginatedFilterParams(limit, offset)
       .addValue("ipaCode", ipaCode)
       .addValue(
         "skipDPTOrgCode2operatorFCPairsFilter",
-        logicalKeys.isEmpty()
+        skipDebtPositionTypeOrgOperatorFilter
       )
       .addValue(
         "standaloneDebtPositionTypeOrgCodes",
-        values.isEmpty()
+        debtPositionTypeOrgCodes.isEmpty()
           ? Collections.singletonList(null)
-          : values
+          : debtPositionTypeOrgCodes
       )
       .addValue(
         "DPTypeOrgCode2operatorFCPairs",
-        pairs.isEmpty()
+        debtPositionTypeOrgCodeOperatorFiscalCodePairs.isEmpty()
         ? Collections.singletonList(new Object[]{null, null})
-        : pairs);
+        : QueryUtils.pairValues(debtPositionTypeOrgCodeOperatorFiscalCodePairs));
   }
 }
