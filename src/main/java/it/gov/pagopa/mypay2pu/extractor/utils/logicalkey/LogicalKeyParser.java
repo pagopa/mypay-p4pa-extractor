@@ -29,14 +29,10 @@ public final class LogicalKeyParser {
     List<LogicalKeyPair> pairs = new ArrayList<>();
     for (String item : logicalKey.split(Constants.LOGICAL_KEY_VALUE_SEPARATOR, -1)) {
       String[] parts = item.split(Pattern.quote(Constants.LOGICAL_KEY_PAIR_SEPARATOR), -1);
-      if (parts.length > 2) {
-        throw new IllegalArgumentException("filters.logicalKey values must contain at most one vertical bar");
-      }
-      String first = parseValue(parts[0]);
       if (parts.length != 2) {
-        throw new IllegalArgumentException("filters.logicalKey must not mix single values and pairs");
+        throw new IllegalArgumentException("filters.logicalKey pairs must each contain exactly one vertical bar");
       }
-      pairs.add(new LogicalKeyPair(first, parseValue(parts[1])));
+      pairs.add(new LogicalKeyPair(parseValue(parts[0]), parseValue(parts[1])));
     }
     return new LogicalKeyCollection.Paired(pairs);
   }

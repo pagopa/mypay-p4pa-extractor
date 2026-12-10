@@ -21,7 +21,7 @@ class PairedLogicalKeyValidatorTest {
   private static final String EMPTY_LIST_MESSAGE =
     "filters.logicalKey must be a non-empty comma-separated list";
   private static final String INVALID_SEPARATOR_MESSAGE =
-    "filters.logicalKey values must contain at most one vertical bar";
+    "filters.logicalKey pairs must each contain exactly one vertical bar";
   private static final String EMPTY_VALUE_MESSAGE =
     "filters.logicalKey must not contain empty values";
 
@@ -35,10 +35,10 @@ class PairedLogicalKeyValidatorTest {
       Arguments.of("value|", EMPTY_VALUE_MESSAGE),
       Arguments.of("|value", EMPTY_VALUE_MESSAGE),
       Arguments.of("value| ", EMPTY_VALUE_MESSAGE),
-      Arguments.of("value|other,", EMPTY_VALUE_MESSAGE),
+      Arguments.of("value|other,", INVALID_SEPARATOR_MESSAGE),
       Arguments.of("value,,other", EMPTY_VALUE_MESSAGE),
-      Arguments.of("2025|A,2026", "filters.logicalKey must not mix single values and pairs"),
-      Arguments.of("2026,2025|A", "filters.logicalKey must not mix single values and pairs")
+      Arguments.of("2025|A,2026", INVALID_SEPARATOR_MESSAGE),
+      Arguments.of("2026,2025|A", INVALID_SEPARATOR_MESSAGE)
     );
   }
 
