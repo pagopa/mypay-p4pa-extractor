@@ -1,5 +1,6 @@
 package it.gov.pagopa.mypay2pu.extractor.utils;
 
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyPair;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 
@@ -107,27 +108,21 @@ class QueryUtilsTest {
   }
 
   @Test
-  void givenPairedValuesWhenPairValuesThenPreserveTheirPositions() {
-    List<Object[]> result = QueryUtils.pairValues(
-      List.of("2024", "2025"),
-      List.of("BOL001", "BOL002")
-    );
+  void givenLogicalKeyPairsWhenPairValuesThenReturnJdbcTuplesPreservingOrder() {
+    List<Object[]> result = QueryUtils.pairValues(List.of(
+      new LogicalKeyPair("2025", "A"),
+      new LogicalKeyPair("2025", "B"),
+      new LogicalKeyPair("2026", "C")
+    ));
 
-    assertEquals(2, result.size());
-    assertArrayEquals(new Object[]{"2024", "BOL001"}, result.get(0));
-    assertArrayEquals(new Object[]{"2025", "BOL002"}, result.get(1));
+    assertEquals(3, result.size());
+    assertArrayEquals(new Object[]{"2025", "A"}, result.get(0));
+    assertArrayEquals(new Object[]{"2025", "B"}, result.get(1));
+    assertArrayEquals(new Object[]{"2026", "C"}, result.get(2));
   }
 
   @Test
-  void givenListsWithDifferentSizesWhenPairValuesThenThrowIllegalArgumentException() {
-    List<String> billYears = List.of("2024");
-    List<String> billCodes = List.of("BOL001", "BOL002");
-
-    IllegalArgumentException exception = assertThrows(
-      IllegalArgumentException.class,
-      () -> QueryUtils.pairValues(billYears, billCodes)
-    );
-
-    assertEquals("logical key component lists must have the same size", exception.getMessage());
+  void givenNoLogicalKeyPairsWhenPairValuesThenReturnEmptyList() {
+    assertEquals(List.of(), QueryUtils.pairValues(List.of()));
   }
 }

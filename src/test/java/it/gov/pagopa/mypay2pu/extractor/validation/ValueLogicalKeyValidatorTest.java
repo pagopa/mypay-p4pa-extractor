@@ -25,40 +25,12 @@ class ValueLogicalKeyValidatorTest {
 
   private final ValueLogicalKeyValidator validator = new ValueLogicalKeyValidator();
 
-  @ParameterizedTest
-  @MethodSource("parsedLogicalKeys")
-  void givenParsableLogicalKeyWhenParseThenReturnTrimmedValues(String logicalKey, List<String> expectedValues) {
-    List<String> result = ValueLogicalKeyValidator.parseLogicalKey(logicalKey);
-
-    assertEquals(expectedValues, result);
-  }
-
-  private static Stream<Arguments> parsedLogicalKeys() {
-    return Stream.of(
-      Arguments.of(null, List.of()),
-      Arguments.of("value", List.of("value")),
-      Arguments.of("value1,value2", List.of("value1", "value2")),
-      Arguments.of(" value1 , value2 ", List.of("value1", "value2"))
-    );
-  }
-
-  @ParameterizedTest
-  @MethodSource("invalidLogicalKeys")
-  void givenInvalidLogicalKeyWhenParseThenThrowIllegalArgumentException(
-    String logicalKey, String expectedMessage) {
-    IllegalArgumentException exception = assertThrows(
-      IllegalArgumentException.class,
-      () -> ValueLogicalKeyValidator.parseLogicalKey(logicalKey)
-    );
-
-    assertEquals(expectedMessage, exception.getMessage());
-  }
-
   private static Stream<Arguments> invalidLogicalKeys() {
     return Stream.of(
       Arguments.of("", INVALID_LOGICAL_KEY_MESSAGE),
       Arguments.of(" ", INVALID_LOGICAL_KEY_MESSAGE),
       Arguments.of("value|other", INVALID_LOGICAL_KEY_MESSAGE),
+      Arguments.of("1|a,2|b,3|c", INVALID_LOGICAL_KEY_MESSAGE),
       Arguments.of("value,", EMPTY_VALUE_MESSAGE),
       Arguments.of(",value", EMPTY_VALUE_MESSAGE),
       Arguments.of("value,,other", EMPTY_VALUE_MESSAGE),

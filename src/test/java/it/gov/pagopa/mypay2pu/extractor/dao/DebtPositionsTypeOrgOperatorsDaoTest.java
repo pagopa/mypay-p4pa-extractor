@@ -3,6 +3,7 @@ package it.gov.pagopa.mypay2pu.extractor.dao;
 import it.gov.pagopa.mypay2pu.extractor.model.mp4.DebtPositionsTypeOrgOperators;
 import it.gov.pagopa.mypay2pu.extractor.service.SqlLoader;
 import it.gov.pagopa.mypay2pu.extractor.utils.SqlTestUtils;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyPair;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,11 +13,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -40,6 +44,7 @@ class DebtPositionsTypeOrgOperatorsDaoTest {
     List<String> parameters = List.of(
       "ipaCode",
       "skipDPTOrgCode2operatorFCPairsFilter",
+      "standaloneDebtPositionTypeOrgCodes",
       "DPTypeOrgCode2operatorFCPairs",
       "limit",
       "offset"
@@ -70,8 +75,10 @@ class DebtPositionsTypeOrgOperatorsDaoTest {
 
     List<DebtPositionsTypeOrgOperators> result = dao.findByFilters(
       "IPA_CODE",
-      List.of("OPERATOR_CF_1", "OPERATOR_CF_2"),
-      List.of("TYPE_ORG_CODE_1", "TYPE_ORG_CODE_2"),
+      List.of(),
+      List.of(
+        new LogicalKeyPair("TYPE_ORG_CODE_1", "OPERATOR_CF_1"),
+        new LogicalKeyPair("TYPE_ORG_CODE_2", "OPERATOR_CF_2")),
       50,
       100
     );
@@ -80,15 +87,55 @@ class DebtPositionsTypeOrgOperatorsDaoTest {
   }
 
   @Test
+  void givenNoFiltersWhenFindByFiltersThenDoNotRestrictResults() {
+    DebtPositionsTypeOrgOperatorsDao dao = buildDao();
+    when(mp4JdbcTemplateMock.query(
+      eq(FIND_BY_FILTERS_SQL),
+      ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
+        Boolean.TRUE.equals(params.getValue("skipDPTOrgCode2operatorFCPairsFilter"))
+          && java.util.Collections.singletonList(null).equals(params.getValue("standaloneDebtPositionTypeOrgCodes"))
+          && hasPairs(params, "DPTypeOrgCode2operatorFCPairs", new Object[]{null, null})
+      ),
+      same(DebtPositionsTypeOrgOperatorsDao.ROW_MAPPER)
+    )).thenReturn(List.of());
+
+    assertEquals(List.of(), dao.findByFilters("IPA_CODE", List.of(), List.of(), 50, 0));
+  }
+
+  @Test
+  void givenOperatorSqlWhenLoadedThenCombineSinglesAndPairsWithOr() throws Exception {
+    String sql = Files.readString(Path.of("src/main/resources/db/mypay/debt-positions-type-org-operators/debt-positions-type-org-operators.sql"));
+
+    assertTrue(sql.contains("OR etd.cod_tipo IN (:standaloneDebtPositionTypeOrgCodes)"));
+    assertTrue(sql.contains("OR (etd.cod_tipo, o.cod_fed_user_id) IN (:DPTypeOrgCode2operatorFCPairs)"));
+  }
+
+  @Test
+  void givenOnlyTypeCodesWhenFindByFiltersThenApplyTypeFilter() {
+    DebtPositionsTypeOrgOperatorsDao dao = buildDao();
+    when(mp4JdbcTemplateMock.query(
+      eq(FIND_BY_FILTERS_SQL),
+      ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
+        Boolean.FALSE.equals(params.getValue("skipDPTOrgCode2operatorFCPairsFilter"))
+          && List.of("TYPE_1", "TYPE_2").equals(params.getValue("standaloneDebtPositionTypeOrgCodes"))
+          && hasPairs(params, "DPTypeOrgCode2operatorFCPairs", new Object[]{null, null})
+      ),
+      same(DebtPositionsTypeOrgOperatorsDao.ROW_MAPPER)
+    )).thenReturn(List.of());
+
+    assertEquals(List.of(), dao.findByFilters("IPA_CODE", List.of("TYPE_1", "TYPE_2"), List.of(), 50, 0));
+  }
+
+  @Test
   void givenInvalidLimitWhenFindByFiltersThenThrowIllegalArgumentException() {
     DebtPositionsTypeOrgOperatorsDao dao = buildDao();
-    List<String> operatorCf = List.of("OPERATOR_CF");
-    List<String> typeOrgCode = List.of("TYPE_ORG_CODE");
+    List<LogicalKeyPair> typeOrgCodeOperatorFiscalCodePairs =
+      List.of(new LogicalKeyPair("TYPE_ORG_CODE", "OPERATOR_CF"));
 
     IllegalArgumentException exception = assertThrows(
       IllegalArgumentException.class,
       () -> {
-        dao.findByFilters("IPA_CODE", operatorCf, typeOrgCode, 0, 100);
+        dao.findByFilters("IPA_CODE", List.of(), typeOrgCodeOperatorFiscalCodePairs, 0, 100);
       }
     );
 

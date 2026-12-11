@@ -13,6 +13,7 @@ import it.gov.pagopa.mypay2pu.extractor.service.FileArchiverService;
 import it.gov.pagopa.mypay2pu.extractor.service.export.CsvPartitionWriterService;
 import it.gov.pagopa.mypay2pu.extractor.service.files.CsvService;
 import it.gov.pagopa.mypay2pu.extractor.service.files.ZipFileService;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyPair;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterEach;
@@ -33,6 +34,7 @@ import java.util.Map;
 import java.util.zip.ZipFile;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -96,15 +98,36 @@ class TreasuryCsvCompleteExportProcessingServiceTest {
   void whenIncrementalOrLogicalKeyExportThenDelegateStandardDateFilters() {
     OffsetDateTime updatedFrom = OffsetDateTime.parse("2026-01-02T00:00:00Z");
     ExtractionFilters filters = new ExtractionFilters()
-      .logicalKey("2026|B1").dateFrom(updatedFrom);
+      .logicalKey("2025|A,2025|B,2026|C").dateFrom(updatedFrom);
     ExtractionRequest request = new ExtractionRequest(List.of("IPA1"), MigrationFileType.TREASURY_CSV_COMPLETE, null, filters);
     TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters expected =
-      new TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters("2026|B1", updatedFrom, null);
+      new TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters(List.of(), List.of(
+        new LogicalKeyPair("2025", "A"), new LogicalKeyPair("2025", "B"), new LogicalKeyPair("2026", "C")), updatedFrom, null);
     when(treasuryDaoMock.findByFilters("IPA1", expected, 50, 0)).thenReturn(List.of());
 
     assertEquals(List.of(), service.retrieveData("IPA1", request, 50, 0));
 
     verify(treasuryDaoMock).findByFilters("IPA1", expected, 50, 0);
+  }
+
+  @Test
+  void givenBillYearsWhenRetrieveDataThenPassYearFilterToDao() {
+    ExtractionFilters filters = new ExtractionFilters().logicalKey("2025,2026");
+    ExtractionRequest request = new ExtractionRequest(List.of("IPA1"), MigrationFileType.TREASURY_CSV_COMPLETE, null, filters);
+    TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters expected =
+      new TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters(List.of("2025", "2026"), List.of(), null, null);
+    when(treasuryDaoMock.findByFilters("IPA1", expected, 50, 0)).thenReturn(List.of());
+
+    assertEquals(List.of(), service.retrieveData("IPA1", request, 50, 0));
+    verify(treasuryDaoMock).findByFilters("IPA1", expected, 50, 0);
+  }
+
+  @Test
+  void givenMixedBillFilterWhenRetrieveDataThenRejectBeforeDao() {
+    ExtractionRequest request = new ExtractionRequest(List.of("IPA1"), MigrationFileType.TREASURY_CSV_COMPLETE,
+      null, new ExtractionFilters().logicalKey("2025|A,2026"));
+
+    assertThrows(IllegalArgumentException.class, () -> service.retrieveData("IPA1", request, 50, 0));
   }
 
   @Test
@@ -145,7 +168,7 @@ class TreasuryCsvCompleteExportProcessingServiceTest {
   }
 
   private TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters emptyFilters() {
-    return new TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters(null, null, null);
+    return new TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters(List.of(), List.of(), null, null);
   }
 
   private TreasuryCsvComplete treasury(String code) {

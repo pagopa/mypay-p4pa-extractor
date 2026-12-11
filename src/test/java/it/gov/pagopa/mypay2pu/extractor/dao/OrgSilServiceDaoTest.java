@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 import java.util.List;
+import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -40,6 +41,8 @@ class OrgSilServiceDaoTest {
     List<String> parameters = List.of(
       "skipCodIpaEnteFilter",
       "codIpaEnte",
+      "skipApplicationNameFilter",
+      "applicationNames",
       "limit",
       "offset"
     );
@@ -72,6 +75,8 @@ class OrgSilServiceDaoTest {
       ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
         "IPA1".equals(params.getValue("codIpaEnte"))
           && Boolean.FALSE.equals(params.getValue("skipCodIpaEnteFilter"))
+          && Boolean.TRUE.equals(params.getValue("skipApplicationNameFilter"))
+          && Collections.singletonList(null).equals(params.getValue("applicationNames"))
           && Integer.valueOf(Integer.MAX_VALUE).equals(params.getValue("limit"))
           && Integer.valueOf(0).equals(params.getValue("offset"))
       ),
@@ -92,6 +97,7 @@ class OrgSilServiceDaoTest {
       ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
         "IPA1".equals(params.getValue("codIpaEnte"))
           && Boolean.FALSE.equals(params.getValue("skipCodIpaEnteFilter"))
+          && Boolean.TRUE.equals(params.getValue("skipApplicationNameFilter"))
           && Integer.valueOf(50).equals(params.getValue("limit"))
           && Integer.valueOf(100).equals(params.getValue("offset"))
       ),
@@ -111,12 +117,30 @@ class OrgSilServiceDaoTest {
       eq(FIND_PAID_NOTIFICATION_OUTCOME_SQL),
       ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
         Boolean.TRUE.equals(params.getValue("skipCodIpaEnteFilter"))
+          && Boolean.TRUE.equals(params.getValue("skipApplicationNameFilter"))
           && params.getValue("codIpaEnte") == null
       ),
       same(OrgSilServiceDao.ORG_SIL_SERVICE_ROW_MAPPER)
     )).thenReturn(List.of());
 
     assertEquals(List.of(), dao.findPaidNotificationOutcome(null, 50, 0));
+  }
+
+  @Test
+  void givenApplicationNamesWhenFindPaidNotificationOutcomeThenPassApplicationFilter() {
+    OrgSilServiceDao dao = buildDao();
+    List<String> applicationNames = List.of("App1", "App2");
+
+    when(mp4JdbcTemplateMock.query(
+      eq(FIND_PAID_NOTIFICATION_OUTCOME_SQL),
+      ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
+        applicationNames.equals(params.getValue("applicationNames"))
+          && Boolean.FALSE.equals(params.getValue("skipApplicationNameFilter"))
+      ),
+      same(OrgSilServiceDao.ORG_SIL_SERVICE_ROW_MAPPER)
+    )).thenReturn(List.of());
+
+    assertEquals(List.of(), dao.findPaidNotificationOutcome("IPA1", applicationNames, 50, 0));
   }
 
   @Test
@@ -143,6 +167,7 @@ class OrgSilServiceDaoTest {
       ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
         "IPA2".equals(params.getValue("codIpaEnte"))
           && Boolean.FALSE.equals(params.getValue("skipCodIpaEnteFilter"))
+          && Boolean.TRUE.equals(params.getValue("skipApplicationNameFilter"))
           && Integer.valueOf(Integer.MAX_VALUE).equals(params.getValue("limit"))
           && Integer.valueOf(0).equals(params.getValue("offset"))
       ),
@@ -163,6 +188,7 @@ class OrgSilServiceDaoTest {
       ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
         "IPA2".equals(params.getValue("codIpaEnte"))
           && Boolean.FALSE.equals(params.getValue("skipCodIpaEnteFilter"))
+          && Boolean.TRUE.equals(params.getValue("skipApplicationNameFilter"))
           && Integer.valueOf(25).equals(params.getValue("limit"))
           && Integer.valueOf(10).equals(params.getValue("offset"))
       ),

@@ -3,13 +3,13 @@ package it.gov.pagopa.mypay2pu.extractor.dao;
 import it.gov.pagopa.mypay2pu.extractor.model.mp4.DebtPositionsTypeOrgOperators;
 import it.gov.pagopa.mypay2pu.extractor.utils.QueryUtils;
 import it.gov.pagopa.mypay2pu.extractor.service.SqlLoader;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyPair;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
-import org.springframework.util.CollectionUtils;
 
 import java.util.Collections;
 import java.util.List;
@@ -31,34 +31,40 @@ public class DebtPositionsTypeOrgOperatorsDao {
   }
 
   public List<DebtPositionsTypeOrgOperators> findByFilters(String ipaCode,
-                                                           List<String> operatorFiscalCodes,
                                                            List<String> debtPositionTypeOrgCodes,
+                                                           List<LogicalKeyPair> debtPositionTypeOrgCodeOperatorFiscalCodePairs,
                                                            int limit,
                                                            int offset) {
     return mp4JdbcTemplate.query(
       findByFiltersSql,
-      buildParams(ipaCode, operatorFiscalCodes, debtPositionTypeOrgCodes, limit, offset),
+      buildParams(ipaCode, debtPositionTypeOrgCodes, debtPositionTypeOrgCodeOperatorFiscalCodePairs, limit, offset),
       ROW_MAPPER
     );
   }
 
   private MapSqlParameterSource buildParams(String ipaCode,
-                                            List<String> operatorFiscalCodes,
                                             List<String> debtPositionTypeOrgCodes,
+                                            List<LogicalKeyPair> debtPositionTypeOrgCodeOperatorFiscalCodePairs,
                                             int limit,
                                             int offset) {
-    boolean skipDPTOrgCode2operatorFCPairsFilter = CollectionUtils.isEmpty(operatorFiscalCodes)
-      || CollectionUtils.isEmpty(debtPositionTypeOrgCodes);
+    boolean skipDebtPositionTypeOrgOperatorFilter = debtPositionTypeOrgCodes.isEmpty()
+      && debtPositionTypeOrgCodeOperatorFiscalCodePairs.isEmpty();
     return QueryUtils.buildPaginatedFilterParams(limit, offset)
       .addValue("ipaCode", ipaCode)
       .addValue(
         "skipDPTOrgCode2operatorFCPairsFilter",
-        skipDPTOrgCode2operatorFCPairsFilter
+        skipDebtPositionTypeOrgOperatorFilter
+      )
+      .addValue(
+        "standaloneDebtPositionTypeOrgCodes",
+        debtPositionTypeOrgCodes.isEmpty()
+          ? Collections.singletonList(null)
+          : debtPositionTypeOrgCodes
       )
       .addValue(
         "DPTypeOrgCode2operatorFCPairs",
-        skipDPTOrgCode2operatorFCPairsFilter
+        debtPositionTypeOrgCodeOperatorFiscalCodePairs.isEmpty()
         ? Collections.singletonList(new Object[]{null, null})
-        : QueryUtils.pairValues(debtPositionTypeOrgCodes, operatorFiscalCodes));
+        : QueryUtils.pairValues(debtPositionTypeOrgCodeOperatorFiscalCodePairs));
   }
 }

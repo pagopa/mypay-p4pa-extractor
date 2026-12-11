@@ -63,7 +63,7 @@ class ExtractionValidationFacadeTest {
     switch (fileType) {
       case ORGANIZATIONS, ORG_SIL_SERVICES -> {
         validationFacade.validate(request);
-        verify(extractionRequestValidatorMock).validate(request);
+        verify(valueLogicalKeyValidatorMock).validate(request);
       }
       case DEBT_POSITIONS_TYPE, DEBT_POSITIONS_TYPE_ORG, DEBT_POSITIONS, DEBT_POSITIONS_PAID, PAYMENT_NOTIFICATION,
         ASSESSMENTS, ASSESSMENTS_REGISTRY -> {

@@ -4,6 +4,7 @@ import it.gov.pagopa.mypay2pu.extractor.config.ExtractorExportProperties;
 import it.gov.pagopa.mypay2pu.extractor.dao.OrgSilServiceDao;
 import it.gov.pagopa.mypay2pu.extractor.dto.ExportFileResult;
 import it.gov.pagopa.mypay2pu.extractor.dto.export.PuOrgSilServiceDTO;
+import it.gov.pagopa.mypay2pu.extractor.dto.generated.ExtractionFilters;
 import it.gov.pagopa.mypay2pu.extractor.dto.generated.ExtractionRequest;
 import it.gov.pagopa.mypay2pu.extractor.dto.generated.MigrationFileType;
 import it.gov.pagopa.mypay2pu.extractor.mapper.orgsil.OrgSilServiceMapper;
@@ -76,14 +77,14 @@ class OrgSilServiceExportProcessingServiceTest {
     PuOrgSilServiceDTO firstDto2 = dto("second-source", "ORG_IPA_2");
     PuOrgSilServiceDTO secondDto = invalidDto();
     PuOrgSilServiceDTO secondDto2 = invalidDto("ORG_IPA_2");
-    when(orgSilServiceDaoMock.findPaidNotificationOutcome("ORG_IPA", 2, 0)).thenReturn(List.of(first));
-    when(orgSilServiceDaoMock.findActualization("ORG_IPA", 2, 0)).thenReturn(List.of(second));
-    when(orgSilServiceDaoMock.findPaidNotificationOutcome("ORG_IPA", 2, 2)).thenReturn(List.of());
-    when(orgSilServiceDaoMock.findActualization("ORG_IPA", 2, 2)).thenReturn(List.of());
-    when(orgSilServiceDaoMock.findPaidNotificationOutcome("ORG_IPA_2", 2, 0)).thenReturn(List.of(first2));
-    when(orgSilServiceDaoMock.findActualization("ORG_IPA_2", 2, 0)).thenReturn(List.of(second2));
-    when(orgSilServiceDaoMock.findPaidNotificationOutcome("ORG_IPA_2", 2, 2)).thenReturn(List.of());
-    when(orgSilServiceDaoMock.findActualization("ORG_IPA_2", 2, 2)).thenReturn(List.of());
+    when(orgSilServiceDaoMock.findPaidNotificationOutcome("ORG_IPA", List.of(), 2, 0)).thenReturn(List.of(first));
+    when(orgSilServiceDaoMock.findActualization("ORG_IPA", List.of(), 2, 0)).thenReturn(List.of(second));
+    when(orgSilServiceDaoMock.findPaidNotificationOutcome("ORG_IPA", List.of(), 2, 2)).thenReturn(List.of());
+    when(orgSilServiceDaoMock.findActualization("ORG_IPA", List.of(), 2, 2)).thenReturn(List.of());
+    when(orgSilServiceDaoMock.findPaidNotificationOutcome("ORG_IPA_2", List.of(), 2, 0)).thenReturn(List.of(first2));
+    when(orgSilServiceDaoMock.findActualization("ORG_IPA_2", List.of(), 2, 0)).thenReturn(List.of(second2));
+    when(orgSilServiceDaoMock.findPaidNotificationOutcome("ORG_IPA_2", List.of(), 2, 2)).thenReturn(List.of());
+    when(orgSilServiceDaoMock.findActualization("ORG_IPA_2", List.of(), 2, 2)).thenReturn(List.of());
     when(orgSilServiceMapperMock.map(first)).thenReturn(firstDto);
     when(orgSilServiceMapperMock.map(first2)).thenReturn(firstDto2);
     when(orgSilServiceMapperMock.map(second)).thenReturn(secondDto);
@@ -120,14 +121,14 @@ class OrgSilServiceExportProcessingServiceTest {
     assertTrue(errorArchiveEntries.get(1).matches("ORG_IPA_2-ORG_SIL_SERVICES-\\d{14}-1_0\\.errors\\.csv"));
 
     InOrder inOrder = inOrder(orgSilServiceDaoMock);
-    inOrder.verify(orgSilServiceDaoMock).findPaidNotificationOutcome("ORG_IPA", 2, 0);
-    inOrder.verify(orgSilServiceDaoMock).findActualization("ORG_IPA", 2, 0);
-    inOrder.verify(orgSilServiceDaoMock).findPaidNotificationOutcome("ORG_IPA", 2, 2);
-    inOrder.verify(orgSilServiceDaoMock).findActualization("ORG_IPA", 2, 2);
-    inOrder.verify(orgSilServiceDaoMock).findPaidNotificationOutcome("ORG_IPA_2", 2, 0);
-    inOrder.verify(orgSilServiceDaoMock).findActualization("ORG_IPA_2", 2, 0);
-    inOrder.verify(orgSilServiceDaoMock).findPaidNotificationOutcome("ORG_IPA_2", 2, 2);
-    inOrder.verify(orgSilServiceDaoMock).findActualization("ORG_IPA_2", 2, 2);
+    inOrder.verify(orgSilServiceDaoMock).findPaidNotificationOutcome("ORG_IPA", List.of(), 2, 0);
+    inOrder.verify(orgSilServiceDaoMock).findActualization("ORG_IPA", List.of(), 2, 0);
+    inOrder.verify(orgSilServiceDaoMock).findPaidNotificationOutcome("ORG_IPA", List.of(), 2, 2);
+    inOrder.verify(orgSilServiceDaoMock).findActualization("ORG_IPA", List.of(), 2, 2);
+    inOrder.verify(orgSilServiceDaoMock).findPaidNotificationOutcome("ORG_IPA_2", List.of(), 2, 0);
+    inOrder.verify(orgSilServiceDaoMock).findActualization("ORG_IPA_2", List.of(), 2, 0);
+    inOrder.verify(orgSilServiceDaoMock).findPaidNotificationOutcome("ORG_IPA_2", List.of(), 2, 2);
+    inOrder.verify(orgSilServiceDaoMock).findActualization("ORG_IPA_2", List.of(), 2, 2);
   }
 
   @Test
@@ -135,10 +136,10 @@ class OrgSilServiceExportProcessingServiceTest {
     ExtractionRequest request = new ExtractionRequest(List.of("ORG_IPA"), MigrationFileType.ORG_SIL_SERVICES);
     OrgSilService first = orgSilService("first");
     OrgSilService second = orgSilService("second");
-    when(orgSilServiceDaoMock.findPaidNotificationOutcome("ORG_IPA", 2, 0)).thenReturn(List.of(first));
-    when(orgSilServiceDaoMock.findActualization("ORG_IPA", 2, 0)).thenReturn(List.of(second));
-    when(orgSilServiceDaoMock.findPaidNotificationOutcome("ORG_IPA", 2, 2)).thenReturn(List.of());
-    when(orgSilServiceDaoMock.findActualization("ORG_IPA", 2, 2)).thenReturn(List.of());
+    when(orgSilServiceDaoMock.findPaidNotificationOutcome("ORG_IPA", List.of(), 2, 0)).thenReturn(List.of(first));
+    when(orgSilServiceDaoMock.findActualization("ORG_IPA", List.of(), 2, 0)).thenReturn(List.of(second));
+    when(orgSilServiceDaoMock.findPaidNotificationOutcome("ORG_IPA", List.of(), 2, 2)).thenReturn(List.of());
+    when(orgSilServiceDaoMock.findActualization("ORG_IPA", List.of(), 2, 2)).thenReturn(List.of());
     when(orgSilServiceMapperMock.map(first)).thenReturn(dto("first"));
     when(orgSilServiceMapperMock.map(second)).thenReturn(dto("second"));
 
@@ -152,10 +153,33 @@ class OrgSilServiceExportProcessingServiceTest {
     assertTrue(archiveEntries.get(0).matches("ORG_IPA-ORG_SIL_SERVICES-\\d{14}-1_0\\.csv"));
 
     InOrder inOrder = inOrder(orgSilServiceDaoMock);
-    inOrder.verify(orgSilServiceDaoMock).findPaidNotificationOutcome("ORG_IPA", 2, 0);
-    inOrder.verify(orgSilServiceDaoMock).findActualization("ORG_IPA", 2, 0);
-    inOrder.verify(orgSilServiceDaoMock).findPaidNotificationOutcome("ORG_IPA", 2, 2);
-    inOrder.verify(orgSilServiceDaoMock).findActualization("ORG_IPA", 2, 2);
+    inOrder.verify(orgSilServiceDaoMock).findPaidNotificationOutcome("ORG_IPA", List.of(), 2, 0);
+    inOrder.verify(orgSilServiceDaoMock).findActualization("ORG_IPA", List.of(), 2, 0);
+    inOrder.verify(orgSilServiceDaoMock).findPaidNotificationOutcome("ORG_IPA", List.of(), 2, 2);
+    inOrder.verify(orgSilServiceDaoMock).findActualization("ORG_IPA", List.of(), 2, 2);
+  }
+
+  @Test
+  void givenApplicationNameLogicalKeyWhenRetrieveDataThenPassApplicationNamesToDao() {
+    ExtractionRequest request = new ExtractionRequest(
+      List.of("ORG_IPA"),
+      MigrationFileType.ORG_SIL_SERVICES,
+      null,
+      new ExtractionFilters().logicalKey("App1,App2")
+    );
+    List<String> applicationNames = List.of("App1", "App2");
+    OrgSilService paidNotificationOutcome = orgSilService("paid");
+    OrgSilService actualization = orgSilService("actualization");
+    when(orgSilServiceDaoMock.findPaidNotificationOutcome("ORG_IPA", applicationNames, 10, 0))
+      .thenReturn(List.of(paidNotificationOutcome));
+    when(orgSilServiceDaoMock.findActualization("ORG_IPA", applicationNames, 10, 0))
+      .thenReturn(List.of(actualization));
+
+    List<OrgSilService> result = service.retrieveData("ORG_IPA", request, 10, 0);
+
+    assertEquals(List.of(paidNotificationOutcome, actualization), result);
+    verify(orgSilServiceDaoMock).findPaidNotificationOutcome("ORG_IPA", applicationNames, 10, 0);
+    verify(orgSilServiceDaoMock).findActualization("ORG_IPA", applicationNames, 10, 0);
   }
 
   @Test

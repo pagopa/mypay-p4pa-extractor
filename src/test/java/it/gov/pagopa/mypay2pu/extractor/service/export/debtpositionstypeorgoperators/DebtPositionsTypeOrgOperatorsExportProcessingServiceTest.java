@@ -15,6 +15,7 @@ import it.gov.pagopa.mypay2pu.extractor.service.export.SplitByIpaCodeBaseExportP
 import it.gov.pagopa.mypay2pu.extractor.service.files.CsvService;
 import it.gov.pagopa.mypay2pu.extractor.service.files.ZipFileService;
 import it.gov.pagopa.mypay2pu.extractor.utils.ZipUtils;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyPair;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
@@ -72,14 +74,15 @@ class DebtPositionsTypeOrgOperatorsExportProcessingServiceTest {
 
   @Test
   void whenDataIsAvailableThenExportPagedDebtPositionsTypeOrgOperatorsToArchive() throws Exception {
-    ExtractionRequest request = new ExtractionRequest(List.of("ORG_IPA"), MigrationFileType.DEBT_POSITIONS_TYPE_ORG_OPERATORS, null, new ExtractionFilters().logicalKey("CF1|TYPE_1"));
+    ExtractionRequest request = new ExtractionRequest(List.of("ORG_IPA"), MigrationFileType.DEBT_POSITIONS_TYPE_ORG_OPERATORS, null, new ExtractionFilters().logicalKey("TYPE_1,TYPE_2"));
     DebtPositionsTypeOrgOperators first = debtPositionsTypeOrgOperators("ORG_IPA", "CF1", "TYPE_1");
     DebtPositionsTypeOrgOperators second = invalidDebtPositionsTypeOrgOperators();
     PuDebtPositionsTypeOrgOperatorsDTO firstDto = dto("ORG_IPA", "CF1", "TYPE_1");
     PuDebtPositionsTypeOrgOperatorsDTO secondDto = invalidDto();
+    List<String> debtPositionTypeOrgCodes = List.of("TYPE_1", "TYPE_2");
 
-    when(debtPositionsTypeOrgOperatorsDaoMock.findByFilters("ORG_IPA", List.of("CF1"), List.of("TYPE_1"), 2, 0)).thenReturn(List.of(first, second));
-    when(debtPositionsTypeOrgOperatorsDaoMock.findByFilters("ORG_IPA", List.of("CF1"), List.of("TYPE_1"), 2, 2)).thenReturn(List.of());
+    when(debtPositionsTypeOrgOperatorsDaoMock.findByFilters("ORG_IPA", debtPositionTypeOrgCodes, List.of(), 2, 0)).thenReturn(List.of(first, second));
+    when(debtPositionsTypeOrgOperatorsDaoMock.findByFilters("ORG_IPA", debtPositionTypeOrgCodes, List.of(), 2, 2)).thenReturn(List.of());
     when(debtPositionsTypeOrgOperatorsMapperMock.map(first)).thenReturn(firstDto);
     when(debtPositionsTypeOrgOperatorsMapperMock.map(second)).thenReturn(secondDto);
 
@@ -112,18 +115,20 @@ class DebtPositionsTypeOrgOperatorsExportProcessingServiceTest {
     assertTrue(errorArchiveEntries.get(0).matches("ORG_IPA-DEBT_POSITIONS_TYPE_ORG_OPERATORS-\\d{14}-1_0\\.errors\\.csv"));
 
     InOrder inOrder = inOrder(debtPositionsTypeOrgOperatorsDaoMock);
-    inOrder.verify(debtPositionsTypeOrgOperatorsDaoMock).findByFilters("ORG_IPA", List.of("CF1"), List.of("TYPE_1"), 2, 0);
-    inOrder.verify(debtPositionsTypeOrgOperatorsDaoMock).findByFilters("ORG_IPA", List.of("CF1"), List.of("TYPE_1"), 2, 2);
+    inOrder.verify(debtPositionsTypeOrgOperatorsDaoMock).findByFilters("ORG_IPA", debtPositionTypeOrgCodes, List.of(), 2, 0);
+    inOrder.verify(debtPositionsTypeOrgOperatorsDaoMock).findByFilters("ORG_IPA", debtPositionTypeOrgCodes, List.of(), 2, 2);
   }
 
   @Test
   void whenNoValidationErrorsThenArchiveContainsOnlyExportCsv() throws Exception {
-    ExtractionRequest request = new ExtractionRequest(List.of("ORG_IPA"), MigrationFileType.DEBT_POSITIONS_TYPE_ORG_OPERATORS, null, new ExtractionFilters().logicalKey("CF1|TYPE_1"));
+    ExtractionRequest request = new ExtractionRequest(List.of("ORG_IPA"), MigrationFileType.DEBT_POSITIONS_TYPE_ORG_OPERATORS, null, new ExtractionFilters().logicalKey("TYPE_1|CF1,TYPE_2|CF2"));
     DebtPositionsTypeOrgOperators first = debtPositionsTypeOrgOperators("ORG_IPA", "CF1", "TYPE_1");
     DebtPositionsTypeOrgOperators second = debtPositionsTypeOrgOperators("ORG_IPA", "CF2", "TYPE_2");
+    List<LogicalKeyPair> typeOrgCodeOperatorFiscalCodePairs =
+      List.of(new LogicalKeyPair("TYPE_1", "CF1"), new LogicalKeyPair("TYPE_2", "CF2"));
 
-    when(debtPositionsTypeOrgOperatorsDaoMock.findByFilters("ORG_IPA", List.of("CF1"), List.of("TYPE_1"), 2, 0)).thenReturn(List.of(first, second));
-    when(debtPositionsTypeOrgOperatorsDaoMock.findByFilters("ORG_IPA", List.of("CF1"), List.of("TYPE_1"), 2, 2)).thenReturn(List.of());
+    when(debtPositionsTypeOrgOperatorsDaoMock.findByFilters("ORG_IPA", List.of(), typeOrgCodeOperatorFiscalCodePairs, 2, 0)).thenReturn(List.of(first, second));
+    when(debtPositionsTypeOrgOperatorsDaoMock.findByFilters("ORG_IPA", List.of(), typeOrgCodeOperatorFiscalCodePairs, 2, 2)).thenReturn(List.of());
     when(debtPositionsTypeOrgOperatorsMapperMock.map(first)).thenReturn(dto("ORG_IPA", "CF1", "TYPE_1"));
     when(debtPositionsTypeOrgOperatorsMapperMock.map(second)).thenReturn(dto("ORG_IPA", "CF2", "TYPE_2"));
 
@@ -137,8 +142,17 @@ class DebtPositionsTypeOrgOperatorsExportProcessingServiceTest {
     assertTrue(archiveEntries.get(0).matches("ORG_IPA-DEBT_POSITIONS_TYPE_ORG_OPERATORS-\\d{14}-1_0\\.csv"));
 
     InOrder inOrder = inOrder(debtPositionsTypeOrgOperatorsDaoMock);
-    inOrder.verify(debtPositionsTypeOrgOperatorsDaoMock).findByFilters("ORG_IPA", List.of("CF1"), List.of("TYPE_1"), 2, 0);
-    inOrder.verify(debtPositionsTypeOrgOperatorsDaoMock).findByFilters("ORG_IPA", List.of("CF1"), List.of("TYPE_1"), 2, 2);
+    inOrder.verify(debtPositionsTypeOrgOperatorsDaoMock).findByFilters("ORG_IPA", List.of(), typeOrgCodeOperatorFiscalCodePairs, 2, 0);
+    inOrder.verify(debtPositionsTypeOrgOperatorsDaoMock).findByFilters("ORG_IPA", List.of(), typeOrgCodeOperatorFiscalCodePairs, 2, 2);
+  }
+
+  @Test
+  void givenNoFiltersWhenRetrieveDataThenPassEmptyCriteriaToDao() {
+    ExtractionRequest request = new ExtractionRequest(List.of("ORG_IPA"), MigrationFileType.DEBT_POSITIONS_TYPE_ORG_OPERATORS);
+    when(debtPositionsTypeOrgOperatorsDaoMock.findByFilters("ORG_IPA", List.of(), List.of(), 50, 0)).thenReturn(List.of());
+
+    assertEquals(List.of(), service.retrieveData("ORG_IPA", request, 50, 0));
+    verify(debtPositionsTypeOrgOperatorsDaoMock).findByFilters("ORG_IPA", List.of(), List.of(), 50, 0);
   }
 
   @Test

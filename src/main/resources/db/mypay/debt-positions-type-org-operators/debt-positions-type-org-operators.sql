@@ -11,6 +11,7 @@ JOIN mygov_ente e
     ON etd.mygov_ente_id = e.mygov_ente_id
 WHERE e.cod_ipa_ente = :ipaCode
 AND (:skipDPTOrgCode2operatorFCPairsFilter = TRUE
+  OR etd.cod_tipo IN (:standaloneDebtPositionTypeOrgCodes)
   OR (etd.cod_tipo, o.cod_fed_user_id) IN (:DPTypeOrgCode2operatorFCPairs))
 ORDER BY etd.cod_tipo, o.cod_fed_user_id
 LIMIT :limit

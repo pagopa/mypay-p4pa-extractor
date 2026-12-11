@@ -4,6 +4,7 @@ import it.gov.pagopa.mypay2pu.extractor.model.mpv4.TreasuryCsvComplete;
 import it.gov.pagopa.mypay2pu.extractor.service.SqlLoader;
 import it.gov.pagopa.mypay2pu.extractor.utils.SqlTestUtils;
 import it.gov.pagopa.mypay2pu.extractor.utils.TestUtils;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyPair;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,6 +49,7 @@ class TreasuryCsvCompleteDaoTest {
     List<String> parameters = List.of(
       "ipaCode",
       "skipYear2codeBollettaPairsFilter",
+      "billYears",
       "year2codeBollettaPairs",
       "skipUpdatedFromFilter",
       "updatedFrom",
@@ -66,6 +68,7 @@ class TreasuryCsvCompleteDaoTest {
     mockQuery(params ->
       "IPA1".equals(params.getValue("ipaCode"))
         && Boolean.TRUE.equals(params.getValue("skipYear2codeBollettaPairsFilter"))
+        && java.util.Collections.singletonList(null).equals(params.getValue("billYears"))
         && hasPair(params, "year2codeBollettaPairs", null, null)
         && Boolean.TRUE.equals(params.getValue("skipUpdatedFromFilter"))
         && params.getValue("updatedFrom") == null
@@ -99,10 +102,25 @@ class TreasuryCsvCompleteDaoTest {
 
     assertEquals(List.of(), dao.findByFilters(
       "IPA1",
-      filters("2024,2024,2025|BOL001,BOL002,BOL003", null, null),
+      filters(List.of(), List.of(
+        new LogicalKeyPair("2024", "BOL001"),
+        new LogicalKeyPair("2024", "BOL002"),
+        new LogicalKeyPair("2025", "BOL003")), null, null),
       50,
       0
     ));
+  }
+
+  @Test
+  void givenYearsOnlyWhenFindByFiltersThenApplyYearFilter() {
+    TreasuryCsvCompleteDao dao = buildDao();
+    mockQuery(params ->
+      Boolean.FALSE.equals(params.getValue("skipYear2codeBollettaPairsFilter"))
+        && List.of("2025", "2026").equals(params.getValue("billYears"))
+        && hasPair(params, "year2codeBollettaPairs", null, null)
+    );
+
+    assertEquals(List.of(), dao.findByFilters("IPA1", filters(List.of("2025", "2026"), List.of(), null, null), 50, 0));
   }
 
   @Test
@@ -116,7 +134,7 @@ class TreasuryCsvCompleteDaoTest {
         && Boolean.TRUE.equals(params.getValue("skipUpdatedToFilter"))
     );
 
-    assertEquals(List.of(), dao.findByFilters("IPA1", filters(null, updatedFrom, null), 50, 0));
+    assertEquals(List.of(), dao.findByFilters("IPA1", filters(List.of(), List.of(), updatedFrom, null), 50, 0));
   }
 
   @Test
@@ -130,7 +148,7 @@ class TreasuryCsvCompleteDaoTest {
         && Boolean.FALSE.equals(params.getValue("skipUpdatedToFilter"))
     );
 
-    assertEquals(List.of(), dao.findByFilters("IPA1", filters(null, null, updatedTo), 50, 0));
+    assertEquals(List.of(), dao.findByFilters("IPA1", filters(List.of(), List.of(), null, updatedTo), 50, 0));
   }
 
   @Test
@@ -158,6 +176,7 @@ class TreasuryCsvCompleteDaoTest {
     assertTrue(sql.contains("e.cod_ipa_ente = :ipaCode"));
     assertTrue(sql.contains("ft.cod_id_univoco_flusso IS NOT NULL"));
     assertTrue(sql.contains(":skipYear2codeBollettaPairsFilter = TRUE"));
+    assertTrue(sql.contains("OR ft.de_anno_bolletta IN (:billYears)"));
     assertTrue(sql.contains("(ft.de_anno_bolletta, ft.cod_bolletta) IN (:year2codeBollettaPairs)"));
     assertTrue(!sql.contains("skipAnnoBollettaFilter"));
     assertTrue(!sql.contains("skipCodBollettaFilter"));
@@ -218,12 +237,14 @@ class TreasuryCsvCompleteDaoTest {
   }
 
   private TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters filters(
-    String bollettaFilter,
+    List<String> billYears,
+    List<LogicalKeyPair> billYearCodePairs,
     OffsetDateTime updatedFrom,
     OffsetDateTime updatedTo
   ) {
     return new TreasuryCsvCompleteDao.TreasuryCsvCompleteFilters(
-      bollettaFilter,
+      billYears,
+      billYearCodePairs,
       updatedFrom,
       updatedTo
     );

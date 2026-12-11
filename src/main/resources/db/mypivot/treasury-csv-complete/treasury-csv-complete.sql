@@ -46,6 +46,7 @@ JOIN mygov_ente e
 WHERE e.cod_ipa_ente = :ipaCode
   AND ft.cod_id_univoco_flusso IS NOT NULL
   AND (:skipYear2codeBollettaPairsFilter = TRUE
+    OR ft.de_anno_bolletta IN (:billYears)
     OR (ft.de_anno_bolletta, ft.cod_bolletta) IN (:year2codeBollettaPairs))
   AND (:skipUpdatedFromFilter = TRUE OR ft.dt_ultima_modifica >= :updatedFrom)
   AND (:skipUpdatedToFilter = TRUE OR ft.dt_ultima_modifica < :updatedTo)

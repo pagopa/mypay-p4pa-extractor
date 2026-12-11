@@ -12,7 +12,7 @@ import it.gov.pagopa.mypay2pu.extractor.service.FileArchiverService;
 import it.gov.pagopa.mypay2pu.extractor.service.export.CsvPartitionWriterService;
 import it.gov.pagopa.mypay2pu.extractor.service.export.SplitByIpaCodeBaseExportProcessingService;
 import it.gov.pagopa.mypay2pu.extractor.service.files.CsvService;
-import it.gov.pagopa.mypay2pu.extractor.validation.ValueLogicalKeyValidator;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyParser;
 import jakarta.validation.Validator;
 import org.springframework.stereotype.Service;
 
@@ -66,9 +66,7 @@ public class DebtPositionPaidExportProcessingService
                                                 int pageSize,
                                                 int offset) {
     ExtractionFilters filters = request.getFilters();
-    List<String> iuvs = ValueLogicalKeyValidator.parseLogicalKey(
-      filters != null ? filters.getLogicalKey() : null
-    );
+    List<String> iuvs = LogicalKeyParser.parseValues(filters != null ? filters.getLogicalKey() : null);
     OffsetDateTime dateFrom = filters != null ? filters.getDateFrom() : null;
     OffsetDateTime dateTo = filters != null ? filters.getDateTo() : null;
 

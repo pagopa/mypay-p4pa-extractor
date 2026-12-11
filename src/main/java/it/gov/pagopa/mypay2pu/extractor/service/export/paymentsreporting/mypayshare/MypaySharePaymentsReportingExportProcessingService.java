@@ -11,7 +11,7 @@ import it.gov.pagopa.mypay2pu.extractor.service.export.ExportFileNameBuilder;
 import it.gov.pagopa.mypay2pu.extractor.service.files.CsvService;
 import it.gov.pagopa.mypay2pu.extractor.service.files.ZipFileService;
 import it.gov.pagopa.mypay2pu.extractor.validation.MyPaySharedFolderValidator;
-import it.gov.pagopa.mypay2pu.extractor.validation.ValueLogicalKeyValidator;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyParser;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -60,7 +60,7 @@ public class MypaySharePaymentsReportingExportProcessingService {
 
   private List<ArchiveFile> createZips(String extractionId, String ipaCode, ExtractionRequest request) {
     ExtractionFilters filters = request.getFilters();
-    List<String> flowIdentifiers = ValueLogicalKeyValidator.parseLogicalKey(
+    List<String> flowIdentifiers = LogicalKeyParser.parseValues(
       filters != null ? filters.getLogicalKey() : null
     );
     OffsetDateTime createdFrom = filters != null ? filters.getDateFrom() : null;
