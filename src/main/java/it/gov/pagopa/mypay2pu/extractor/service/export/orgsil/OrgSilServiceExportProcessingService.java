@@ -11,6 +11,7 @@ import it.gov.pagopa.mypay2pu.extractor.service.FileArchiverService;
 import it.gov.pagopa.mypay2pu.extractor.service.export.SplitByIpaCodeBaseExportProcessingService;
 import it.gov.pagopa.mypay2pu.extractor.service.export.CsvPartitionWriterService;
 import it.gov.pagopa.mypay2pu.extractor.service.files.CsvService;
+import it.gov.pagopa.mypay2pu.extractor.utils.logicalkey.LogicalKeyParser;
 import jakarta.validation.Validator;
 import org.springframework.stereotype.Service;
 
@@ -57,9 +58,12 @@ public class OrgSilServiceExportProcessingService extends SplitByIpaCodeBaseExpo
 
   @Override
   protected List<OrgSilService> retrieveData(String ipaCode, ExtractionRequest request, int pageSize, int offset) {
+    List<String> applicationNames = LogicalKeyParser.parseValues(
+      request.getFilters() != null ? request.getFilters().getLogicalKey() : null
+    );
     return Stream.concat(
-      orgSilServiceDao.findPaidNotificationOutcome(ipaCode, pageSize, offset).stream(),
-      orgSilServiceDao.findActualization(ipaCode, pageSize, offset).stream()
+      orgSilServiceDao.findPaidNotificationOutcome(ipaCode, applicationNames, pageSize, offset).stream(),
+      orgSilServiceDao.findActualization(ipaCode, applicationNames, pageSize, offset).stream()
     ).toList();
   }
 }

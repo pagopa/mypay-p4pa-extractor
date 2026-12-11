@@ -1,6 +1,5 @@
 package it.gov.pagopa.mypay2pu.extractor.dao;
 
-import it.gov.pagopa.mypay2pu.extractor.dto.generated.ExtractionFilters;
 import it.gov.pagopa.mypay2pu.extractor.model.mp4.Organization;
 import it.gov.pagopa.mypay2pu.extractor.service.SqlLoader;
 import it.gov.pagopa.mypay2pu.extractor.utils.SqlTestUtils;
@@ -77,8 +76,8 @@ class OrganizationDaoTest {
       eq(FIND_BY_FILTERS_SQL),
       ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
         List.of("IPA1").equals(params.getValue("ipaCodes"))
-          && !params.hasValue("limit")
-          && !params.hasValue("offset")
+          && Integer.valueOf(50).equals(params.getValue("limit"))
+          && Integer.valueOf(0).equals(params.getValue("offset"))
           && Boolean.TRUE.equals(params.getValue("skipModifiedFromFilter"))
           && params.hasValue("modifiedFrom")
           && params.getValue("modifiedFrom") == null
@@ -90,7 +89,7 @@ class OrganizationDaoTest {
     ))
       .thenReturn(expected);
 
-    List<Organization> result = dao.findByFilters(List.of("IPA1"), new ExtractionFilters(null, null, null));
+    List<Organization> result = dao.findByFilters(List.of("IPA1"), null, null, 50, 0);
 
     assertEquals(expected, result);
   }
@@ -114,25 +113,22 @@ class OrganizationDaoTest {
     ))
       .thenReturn(List.of());
 
-    List<Organization> result = dao.findByFilters(
-      List.of("IPA1", "IPA2"),
-      new ExtractionFilters(OffsetDateTime.of(LocalDate.of(2026, Month.JANUARY, 10), LocalTime.MIDNIGHT, TimeUtils.zoneOffsetAt(LocalDateTime.of(2026, Month.JANUARY, 10, 0, 0))),
-        OffsetDateTime.of(LocalDate.of(2026, Month.JANUARY, 12), LocalTime.MIDNIGHT, TimeUtils.zoneOffsetAt(LocalDateTime.of(2026, Month.JANUARY, 12, 0, 0))), null),
-      50,
-      100
-    );
+    OffsetDateTime dateFrom = OffsetDateTime.of(LocalDate.of(2026, Month.JANUARY, 10), LocalTime.MIDNIGHT,
+      TimeUtils.zoneOffsetAt(LocalDateTime.of(2026, Month.JANUARY, 10, 0, 0)));
+    OffsetDateTime dateTo = OffsetDateTime.of(LocalDate.of(2026, Month.JANUARY, 12), LocalTime.MIDNIGHT,
+      TimeUtils.zoneOffsetAt(LocalDateTime.of(2026, Month.JANUARY, 12, 0, 0)));
+    List<Organization> result = dao.findByFilters(List.of("IPA1", "IPA2"), dateFrom, dateTo, 50, 100);
     assertEquals(List.of(), result);
   }
 
   @Test
   void givenInvalidLimitWhenFindByFiltersThenThrowIllegalArgumentException() {
-    ExtractionFilters filters = new ExtractionFilters(null, null, null);
     OrganizationDao dao = buildDao(mpv4JdbcTemplateMock);
     List<String> ipaCodes = List.of("IPA1");
 
     IllegalArgumentException exception = assertThrows(
       IllegalArgumentException.class,
-      () -> dao.findByFilters(ipaCodes, filters, 0, 0)
+      () -> dao.findByFilters(ipaCodes, null, null, 0, 0)
     );
     assertEquals("limit must be greater than 0", exception.getMessage());
   }

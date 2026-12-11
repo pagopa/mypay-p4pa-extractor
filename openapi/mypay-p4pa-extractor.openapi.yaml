@@ -176,8 +176,8 @@ components:
             For paired filters, use either comma-separated `first|second` pairs or a comma-separated list of first values matching any second value. Do not mix single values and pairs. Both components must be non-empty when `|` is present.
             The former `first1,first2|second1,second2` format is no longer supported.
 
-            - `ORGANIZATIONS`: not used.
-            - `ORG_SIL_SERVICES`: not used.
+            - `ORGANIZATIONS`: comma-separated IPA code values; when provided, replaces `ipaCodes` (example: `00493410240,01234567890`).
+            - `ORG_SIL_SERVICES`: comma-separated `applicationName` values (example: `PagoPA,MyPay`).
             - `DEBT_POSITIONS_TYPE`: comma-separated `debtPositionTypeCode` values (example: `TARI,TASI`).
             - `DEBT_POSITIONS_TYPE_ORG`: comma-separated `debtPositionTypeOrgCode` values (example: `TARI,TASI`).
             - `DEBT_POSITIONS`: comma-separated `iuv` values (example: `0101234567890001,0101234567890002`).
