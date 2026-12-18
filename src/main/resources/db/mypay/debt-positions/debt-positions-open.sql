@@ -57,7 +57,7 @@ LEFT JOIN mygov_ente_tipo_dovuto etd
 LEFT JOIN mygov_dovuto_multibeneficiario mb
     ON mb.mygov_dovuto_id = d.mygov_dovuto_id
 WHERE e.cod_ipa_ente = :codIpaEnte
-  AND (:skipCodIuvFilter = TRUE OR d.cod_iuv IN (:iuvs))
+  AND (:skipCodIudFilter = TRUE OR d.cod_iud IN (:iuds))
   AND (:skipDateFromFilter = TRUE OR d.dt_ultima_modifica >= :dateFrom)
   AND (:skipDateToExclusiveFilter = TRUE OR d.dt_ultima_modifica < :dateToExclusive)
   AND (d.flg_iuv_volatile IS NULL OR d.flg_iuv_volatile = FALSE)

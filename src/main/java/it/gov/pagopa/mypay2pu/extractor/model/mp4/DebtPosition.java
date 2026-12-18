@@ -51,6 +51,6 @@ public record DebtPosition(
 
   @Override
   public String logicalKey() {
-    return codIuv;
+    return iud;
   }
 }

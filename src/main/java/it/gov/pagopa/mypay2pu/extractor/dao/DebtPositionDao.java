@@ -43,30 +43,30 @@ public class DebtPositionDao {
   }
 
   public List<DebtPosition> findDebtPositions(String codIpaEnte,
-                                              List<String> iuvs,
+                                              List<String> iuds,
                                               OffsetDateTime dateFrom,
                                               OffsetDateTime dateTo,
                                               int limit,
                                               int offset) {
     return findByFilters(
-      findDebtPositionsSql, codIpaEnte, iuvs, dateFrom, dateTo, limit, offset, !exportProperties.gpdEnabled()
+      findDebtPositionsSql, codIpaEnte, iuds, dateFrom, dateTo, limit, offset, !exportProperties.gpdEnabled()
     );
   }
 
   public List<DebtPosition> findCancelledDebtPositions(String codIpaEnte,
-                                                       List<String> iuvs,
+                                                       List<String> iuds,
                                                        OffsetDateTime dateFrom,
                                                        OffsetDateTime dateTo,
                                                        int limit,
                                                        int offset) {
     return findByFilters(
-      findCancelledDebtPositionsSql, codIpaEnte, iuvs, dateFrom, dateTo, limit, offset, true
+      findCancelledDebtPositionsSql, codIpaEnte, iuds, dateFrom, dateTo, limit, offset, true
     );
   }
 
   private List<DebtPosition> findByFilters(String sql,
                                            String codIpaEnte,
-                                           List<String> iuvs,
+                                           List<String> iuds,
                                            OffsetDateTime dateFrom,
                                            OffsetDateTime dateTo,
                                            int limit,
@@ -77,24 +77,24 @@ public class DebtPositionDao {
     }
     return mp4JdbcTemplate.query(
       sql,
-      buildParams(codIpaEnte, iuvs, dateFrom, dateTo, limit, offset, skipGpdEnabledFilter),
+      buildParams(codIpaEnte, iuds, dateFrom, dateTo, limit, offset, skipGpdEnabledFilter),
       DEBT_POSITION_ROW_MAPPER
     );
   }
 
   private MapSqlParameterSource buildParams(String codIpaEnte,
-                                            List<String> iuvs,
+                                            List<String> iuds,
                                             OffsetDateTime dateFrom,
                                             OffsetDateTime dateTo,
                                             int limit,
                                             int offset,
                                             boolean skipGpdEnabledFilter) {
-    boolean iuvsEmpty = CollectionUtils.isEmpty(iuvs);
+    boolean iudsEmpty = CollectionUtils.isEmpty(iuds);
 
     return QueryUtils.buildPaginatedFilterParams(limit, offset)
       .addValue("codIpaEnte", codIpaEnte)
-      .addValue("skipCodIuvFilter", iuvsEmpty)
-      .addValue("iuvs", iuvsEmpty ? Collections.singletonList(null) : iuvs)
+      .addValue("skipCodIudFilter", iudsEmpty)
+      .addValue("iuds", iudsEmpty ? Collections.singletonList(null) : iuds)
       .addValue("skipDateFromFilter", dateFrom == null)
       .addValue("dateFrom", DateTimeUtils.toLocalDateTime(dateFrom))
       .addValue("skipDateToExclusiveFilter", dateTo == null)
