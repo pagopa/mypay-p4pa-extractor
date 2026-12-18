@@ -20,6 +20,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -43,8 +44,8 @@ class DebtPositionDaoTest {
   void testSqlParameters() {
     List<String> openDebtPositionsParameters = List.of(
       "codIpaEnte",
-      "skipCodIuvFilter",
-      "iuvs",
+      "skipCodIudFilter",
+      "iuds",
       "skipDateFromFilter",
       "dateFrom",
       "skipDateToExclusiveFilter",
@@ -55,8 +56,8 @@ class DebtPositionDaoTest {
     );
     List<String> cancelledDebtPositionsParameters = List.of(
       "codIpaEnte",
-      "skipCodIuvFilter",
-      "iuvs",
+      "skipCodIudFilter",
+      "iuds",
       "skipDateFromFilter",
       "dateFrom",
       "skipDateToExclusiveFilter",
@@ -70,10 +71,19 @@ class DebtPositionDaoTest {
   }
 
   @Test
+  void queriesFilterByIudRatherThanIuv() {
+    SqlLoader loader = new SqlLoader();
+    assertTrue(loader.load(DebtPositionDao.FIND_DEBT_POSITIONS_SQL_PATH)
+      .contains(":skipCodIudFilter = TRUE OR d.cod_iud IN (:iuds)"));
+    assertTrue(loader.load(DebtPositionDao.FIND_CANCELLED_DEBT_POSITIONS_SQL_PATH)
+      .contains(":skipCodIudFilter = TRUE OR de.cod_iud IN (:iuds)"));
+  }
+
+  @Test
   void givenOpenFiltersWhenFindDebtPositionsThenQueryMp4Database() {
     DebtPositionDao dao = buildDao(false);
     List<DebtPosition> expected = List.of(buildDebtPosition());
-    List<String> iuvs = List.of("IUV-1");
+    List<String> iuds = List.of("IUD-1", "IUD-2");
     OffsetDateTime dateFrom = OffsetDateTime.of(LocalDateTime.of(2026, Month.JANUARY, 10, 8, 45), ZoneOffset.ofHours(1));
     OffsetDateTime dateTo = OffsetDateTime.of(LocalDateTime.of(2026, Month.JANUARY, 12, 17, 30), ZoneOffset.ofHours(1));
 
@@ -81,8 +91,8 @@ class DebtPositionDaoTest {
       eq(FIND_DEBT_POSITIONS_SQL),
       ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
         "IPA1".equals(params.getValue("codIpaEnte"))
-          && Boolean.FALSE.equals(params.getValue("skipCodIuvFilter"))
-          && List.of("IUV-1").equals(params.getValue("iuvs"))
+          && Boolean.FALSE.equals(params.getValue("skipCodIudFilter"))
+          && List.of("IUD-1", "IUD-2").equals(params.getValue("iuds"))
           && Boolean.FALSE.equals(params.getValue("skipDateFromFilter"))
           && LocalDateTime.of(2026, Month.JANUARY, 10, 8, 45).equals(params.getValue("dateFrom"))
           && Boolean.FALSE.equals(params.getValue("skipDateToExclusiveFilter"))
@@ -96,7 +106,7 @@ class DebtPositionDaoTest {
 
     List<DebtPosition> result = dao.findDebtPositions(
       "IPA1",
-      iuvs,
+      iuds,
       dateFrom,
       dateTo,
       50,
@@ -126,14 +136,14 @@ class DebtPositionDaoTest {
   void givenNullOptionalFiltersWhenFindCancelledDebtPositionsThenQueryMp4Database() {
     DebtPositionDao dao = buildDao(false);
     List<DebtPosition> expected = List.of(buildDebtPosition());
-    List<String> iuvs = List.of("IUV-2");
+    List<String> iuds = List.of("IUD-2");
 
     when(mp4JdbcTemplateMock.query(
       eq(FIND_CANCELLED_DEBT_POSITIONS_SQL),
       ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
         "IPA2".equals(params.getValue("codIpaEnte"))
-          && Boolean.FALSE.equals(params.getValue("skipCodIuvFilter"))
-          && List.of("IUV-2").equals(params.getValue("iuvs"))
+          && Boolean.FALSE.equals(params.getValue("skipCodIudFilter"))
+          && List.of("IUD-2").equals(params.getValue("iuds"))
           && Boolean.TRUE.equals(params.getValue("skipDateFromFilter"))
           && params.hasValue("dateFrom")
           && params.getValue("dateFrom") == null
@@ -147,13 +157,13 @@ class DebtPositionDaoTest {
       same(DebtPositionDao.DEBT_POSITION_ROW_MAPPER)
     )).thenReturn(expected);
 
-    List<DebtPosition> result = dao.findCancelledDebtPositions("IPA2", iuvs, null, null, Integer.MAX_VALUE, 0);
+    List<DebtPosition> result = dao.findCancelledDebtPositions("IPA2", iuds, null, null, Integer.MAX_VALUE, 0);
 
     assertEquals(expected, result);
   }
 
   @Test
-  void givenEmptyIuvsWhenFindDebtPositionsThenQueryMp4DatabaseWithoutIuvFilter() {
+  void givenEmptyIudsWhenFindDebtPositionsThenQueryMp4DatabaseWithoutIudFilter() {
     DebtPositionDao dao = buildDao(false);
     List<DebtPosition> expected = List.of(buildDebtPosition());
 
@@ -161,8 +171,8 @@ class DebtPositionDaoTest {
       eq(FIND_DEBT_POSITIONS_SQL),
       ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
         "IPA1".equals(params.getValue("codIpaEnte"))
-          && Boolean.TRUE.equals(params.getValue("skipCodIuvFilter"))
-          && Collections.singletonList(null).equals(params.getValue("iuvs"))
+          && Boolean.TRUE.equals(params.getValue("skipCodIudFilter"))
+          && Collections.singletonList(null).equals(params.getValue("iuds"))
           && Boolean.TRUE.equals(params.getValue("skipDateFromFilter"))
           && params.getValue("dateFrom") == null
           && Boolean.TRUE.equals(params.getValue("skipDateToExclusiveFilter"))
@@ -182,12 +192,12 @@ class DebtPositionDaoTest {
   @Test
   void givenInvalidLimitWhenFindDebtPositionsThenThrowIllegalArgumentException() {
     DebtPositionDao dao = buildDao(false);
-    List<String> iuvs = List.of("IUV-1");
+    List<String> iuds = List.of("IUD-1");
 
     assertThrows(
       IllegalArgumentException.class,
       () -> {
-        dao.findDebtPositions("IPA1", iuvs, null, null, 0, 0);
+        dao.findDebtPositions("IPA1", iuds, null, null, 0, 0);
       },
       "limit must be greater than 0"
     );

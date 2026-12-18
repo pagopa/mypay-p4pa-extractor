@@ -180,7 +180,7 @@ components:
             - `ORG_SIL_SERVICES`: comma-separated `applicationName` values (example: `PagoPA,MyPay`).
             - `DEBT_POSITIONS_TYPE`: comma-separated `debtPositionTypeCode` values (example: `TARI,TASI`).
             - `DEBT_POSITIONS_TYPE_ORG`: comma-separated `debtPositionTypeOrgCode` values (example: `TARI,TASI`).
-            - `DEBT_POSITIONS`: comma-separated `iuv` values (example: `0101234567890001,0101234567890002`).
+            - `DEBT_POSITIONS`: comma-separated `iud` values (example: `IUD-1,IUD-2`).
             - `DEBT_POSITIONS_PAID`: comma-separated `iuv` values.
             - `DEBT_POSITIONS_TYPE_ORG_OPERATORS`: `debtPositionTypeOrgCode|operatorFiscalCode` pairs (example: `TARI|CF1,TASI|CF2`) or standalone `debtPositionTypeOrgCode` values (example: `TARI,TASI`).
             - `PAYMENT_NOTIFICATION`: comma-separated IUD filter values (example: `IUD-1,IUD-2`).
