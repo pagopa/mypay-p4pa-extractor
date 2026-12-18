@@ -277,7 +277,7 @@ tasks.register<GenerateTask>("openApiGenerate_P4PAORGANIZATION") {
       "additionalModelTypeAnnotations" to "@lombok.SuperBuilder(toBuilder = true)"
     )
   )
-  library.set("resttemplate")
+  library.set("restclient")
   workerIsolation.set("process")
 }
 
@@ -324,7 +324,7 @@ tasks.register<GenerateTask>("openApiGenerate_P4PADEBTPOSITIONS") {
       "additionalModelTypeAnnotations" to "@lombok.SuperBuilder(toBuilder = true)"
     )
   )
-  library.set("resttemplate")
+  library.set("restclient")
 
   workerIsolation.set("process")
 }
@@ -360,6 +360,6 @@ tasks.register<GenerateTask>("openApiGenerate_P4PACLASSIFICATION") {
       "additionalModelTypeAnnotations" to "@lombok.SuperBuilder(toBuilder = true)"
     )
   )
-  library.set("resttemplate")
+  library.set("restclient")
   workerIsolation.set("process")
 }
