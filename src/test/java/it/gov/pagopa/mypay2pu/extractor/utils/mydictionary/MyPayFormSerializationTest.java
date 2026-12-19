@@ -1,8 +1,9 @@
 package it.gov.pagopa.mypay2pu.extractor.utils.mydictionary;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import it.gov.pagopa.mypay2pu.extractor.config.json.JsonConfig;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -30,11 +31,11 @@ class MyPayFormSerializationTest {
         "max_occurences":1
       }]
       """);
-    JsonConfig jsonConfig = new JsonConfig();
 
-    JsonNode fieldBean = jsonConfig
-      .objectMapper()
-      .readTree(jsonConfig.objectMapper().writeValueAsString(form))
+    JsonMapper jsonMapper = new JsonConfig().objectMapperJackson3();
+
+    JsonNode fieldBean = jsonMapper
+      .readTree(jsonMapper.writeValueAsString(form))
       .path("fieldBeans")
       .get(0);
 

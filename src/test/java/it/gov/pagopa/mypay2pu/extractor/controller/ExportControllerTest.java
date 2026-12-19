@@ -1,6 +1,5 @@
 package it.gov.pagopa.mypay2pu.extractor.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import it.gov.pagopa.mypay2pu.extractor.config.json.JsonConfig;
 import it.gov.pagopa.mypay2pu.extractor.dto.generated.ArchiveFile;
 import it.gov.pagopa.mypay2pu.extractor.dto.generated.ExtractionFilters;
@@ -21,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -49,7 +49,7 @@ class ExportControllerTest {
 
   @BeforeEach
   void setUp() {
-    objectMapper = new JsonConfig().objectMapper();
+    objectMapper = new JsonConfig().objectMapperJackson3();
     mockMvc = MockMvcBuilders
       .standaloneSetup(new ExportController(exportFileHandlerServiceMock))
       .setControllerAdvice(new ControllerExceptionHandler())

@@ -1,43 +1,40 @@
 package it.gov.pagopa.mypay2pu.extractor.connector.mydictionary;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.boot.restclient.RestTemplateBuilder;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.ExpectedCount;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.match.MockRestRequestMatchers;
+import org.springframework.test.web.client.response.MockRestResponseCreators;
+import org.springframework.web.client.RestClient;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 class MyDictionaryClientTest {
 
-  @Mock
-  private RestTemplateBuilder restTemplateBuilderMock;
-  @Mock
-  private RestTemplate restTemplateMock;
+  private final RestClient.Builder restClientBuilder = Mockito.spy(RestClient.builder());
+  private final MockRestServiceServer server = MockRestServiceServer.bindTo(restClientBuilder).ignoreExpectOrder(true).build();
 
-  @AfterEach
-  void tearDown() {
-    verifyNoMoreInteractions(restTemplateBuilderMock, restTemplateMock);
-  }
+  private final MyDictionaryClient client = new MyDictionaryClient(restClientBuilder, "https://mydictionary.test");
 
   @Test
   void givenConfiguredBaseUrlWhenGetSpontaneousFormStructureThenInvokeExpectedUrl() {
-    when(restTemplateBuilderMock.build()).thenReturn(restTemplateMock);
     String expectedResponse = "{\"key\":\"value\"}";
     String expectedUrl = "https://mydictionary.test/get.html?codice=TAX_CODE";
-    when(restTemplateMock.getForObject(expectedUrl, String.class)).thenReturn(expectedResponse);
+    server.expect(ExpectedCount.once(),
+        request -> {
+          assertEquals(HttpMethod.GET, request.getMethod());
+          assertEquals(expectedUrl, request.getURI().toString());
+        })
+      .andRespond(MockRestResponseCreators.withSuccess(expectedResponse, MediaType.APPLICATION_JSON));
 
-    MyDictionaryClient client = new MyDictionaryClient(restTemplateBuilderMock, "https://mydictionary.test");
     String result = client.getSpontaneousFormStructure("TAX_CODE");
 
     assertEquals(expectedResponse, result);
-    verify(restTemplateBuilderMock).build();
-    verify(restTemplateMock).getForObject(expectedUrl, String.class);
+    server.verify();
   }
 }
