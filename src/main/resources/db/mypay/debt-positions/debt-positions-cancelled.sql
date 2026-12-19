@@ -54,7 +54,7 @@ JOIN mygov_anagrafica_stato s
     ON s.mygov_anagrafica_stato_id = de.mygov_anagrafica_stato_id
 WHERE e.cod_ipa_ente = :codIpaEnte
   AND s.cod_stato = 'ANNULLATO'
-  AND (:skipCodIuvFilter = TRUE OR de.cod_iuv IN (:iuvs))
+  AND (:skipCodIudFilter = TRUE OR de.cod_iud IN (:iuds))
   AND (:skipDateFromFilter = TRUE OR de.dt_creazione >= :dateFrom)
   AND (:skipDateToExclusiveFilter = TRUE OR de.dt_creazione < :dateToExclusive)
 ORDER BY de.dt_creazione, de.mygov_dovuto_elaborato_id

@@ -78,7 +78,7 @@ class DebtPositionExportProcessingServiceTest {
 
   @Test
   void whenMultipleIpaCodesThenExportDebtPositionsByIpaCode() throws Exception {
-    ExtractionFilters filters = new ExtractionFilters().logicalKey("IUV-1");
+    ExtractionFilters filters = new ExtractionFilters().logicalKey("IUD-1, IUD-2");
     ExtractionRequest request = new ExtractionRequest(
       List.of("ORG_IPA", "ORG_IPA_2"),
       MigrationFileType.DEBT_POSITIONS,
@@ -88,8 +88,8 @@ class DebtPositionExportProcessingServiceTest {
     DebtPosition first = debtPosition("IUPD-1", "IUD-1");
     DebtPosition second = debtPosition("IUPD-2", "IUD-2");
 
-    when(debtPositionDaoMock.findDebtPositions("ORG_IPA", List.of("IUV-1"), null, null, 2, 0)).thenReturn(List.of(first));
-    when(debtPositionDaoMock.findDebtPositions("ORG_IPA_2", List.of("IUV-1"), null, null, 2, 0)).thenReturn(List.of(second));
+    when(debtPositionDaoMock.findDebtPositions("ORG_IPA", List.of("IUD-1", "IUD-2"), null, null, 2, 0)).thenReturn(List.of(first));
+    when(debtPositionDaoMock.findDebtPositions("ORG_IPA_2", List.of("IUD-1", "IUD-2"), null, null, 2, 0)).thenReturn(List.of(second));
     when(debtPositionMapperMock.map(first, Action.I)).thenReturn(validDto("IUD-1"));
     when(debtPositionMapperMock.map(second, Action.I)).thenReturn(validDto("IUD-2"));
 
@@ -107,8 +107,8 @@ class DebtPositionExportProcessingServiceTest {
     assertTrue(exportArchiveEntries.get(1).matches("ORG_IPA_2-DEBT_POSITIONS-\\d{14}-2_0\\.csv"));
 
     InOrder inOrder = inOrder(debtPositionDaoMock);
-    inOrder.verify(debtPositionDaoMock).findDebtPositions("ORG_IPA", List.of("IUV-1"), null, null, 2, 0);
-    inOrder.verify(debtPositionDaoMock).findDebtPositions("ORG_IPA_2", List.of("IUV-1"), null, null, 2, 0);
+    inOrder.verify(debtPositionDaoMock).findDebtPositions("ORG_IPA", List.of("IUD-1", "IUD-2"), null, null, 2, 0);
+    inOrder.verify(debtPositionDaoMock).findDebtPositions("ORG_IPA_2", List.of("IUD-1", "IUD-2"), null, null, 2, 0);
   }
 
   @Test
@@ -117,8 +117,22 @@ class DebtPositionExportProcessingServiceTest {
   }
 
   @Test
+  void whenLogicalKeyIsAbsentThenBothQueriesAreUnfiltered() {
+    OffsetDateTime lastExtractionDate = OffsetDateTime.parse("2026-01-15T10:00:00Z");
+    ExtractionRequest request = new ExtractionRequest(
+      List.of("ORG_IPA"), MigrationFileType.DEBT_POSITIONS, lastExtractionDate, null
+    );
+    when(debtPositionDaoMock.findDebtPositions("ORG_IPA", List.of(), lastExtractionDate, null, 10, 0))
+      .thenReturn(List.of());
+    when(debtPositionDaoMock.findCancelledDebtPositions("ORG_IPA", List.of(), lastExtractionDate, null, 10, 0))
+      .thenReturn(List.of());
+
+    assertTrue(service.retrieveData("ORG_IPA", request, 10, 0).isEmpty());
+  }
+
+  @Test
   void whenIncrementalExtractionThenAssignsActionsToOpenAndCancelledDebtPositions() {
-    ExtractionFilters filters = new ExtractionFilters().logicalKey("IUV-1");
+    ExtractionFilters filters = new ExtractionFilters().logicalKey("IUD-INSERTED,IUD-CANCELLED");
     ExtractionRequest request = new ExtractionRequest(
       List.of("ORG_IPA"),
       MigrationFileType.DEBT_POSITIONS,
@@ -134,9 +148,9 @@ class DebtPositionExportProcessingServiceTest {
     DebtPosition cancelled = debtPosition("IUPD-CANCELLED", "IUD-CANCELLED");
     OffsetDateTime lastExtractionDate = OffsetDateTime.parse("2026-01-15T10:00:00Z");
 
-    when(debtPositionDaoMock.findDebtPositions("ORG_IPA", List.of("IUV-1"), lastExtractionDate, null, 10, 0))
+    when(debtPositionDaoMock.findDebtPositions("ORG_IPA", List.of("IUD-INSERTED", "IUD-CANCELLED"), lastExtractionDate, null, 10, 0))
       .thenReturn(List.of(inserted, modified, unchanged, withoutLastModificationDate, withoutCreationDate, withoutChangeDates));
-    when(debtPositionDaoMock.findCancelledDebtPositions("ORG_IPA", List.of("IUV-1"), lastExtractionDate, null, 10, 0))
+    when(debtPositionDaoMock.findCancelledDebtPositions("ORG_IPA", List.of("IUD-INSERTED", "IUD-CANCELLED"), lastExtractionDate, null, 10, 0))
       .thenReturn(List.of(cancelled));
 
     List<DebtPositionExportProcessingService.DebtPositionWithAction> result =
@@ -146,6 +160,7 @@ class DebtPositionExportProcessingServiceTest {
       List.of(Action.I, Action.M, Action.M, Action.M, Action.I, Action.I, Action.A),
       result.stream().map(DebtPositionExportProcessingService.DebtPositionWithAction::action).toList()
     );
+    assertEquals("IUD-INSERTED", result.getFirst().logicalKey());
   }
 
   private ExtractorExportProperties exportProperties() {

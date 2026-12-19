@@ -69,7 +69,7 @@ public class DebtPositionExportProcessingService extends SplitByIpaCodeBaseExpor
   @Override
   protected List<DebtPositionWithAction> retrieveData(String ipaCode, ExtractionRequest request, int pageSize, int offset) {
     ExtractionFilters filters = request.getFilters();
-    List<String> iuvs = LogicalKeyParser.parseValues(filters != null ? filters.getLogicalKey() : null);
+    List<String> iuds = LogicalKeyParser.parseValues(filters != null ? filters.getLogicalKey() : null);
     OffsetDateTime dateFrom = QueryUtils.resolveDateFrom(
       request.getLastExtractionDate(),
       filters != null ? filters.getDateFrom() : null
@@ -77,7 +77,7 @@ public class DebtPositionExportProcessingService extends SplitByIpaCodeBaseExpor
     OffsetDateTime dateTo = filters != null ? filters.getDateTo() : null;
     List<DebtPosition> debtPositions = debtPositionDao.findDebtPositions(
       ipaCode,
-      iuvs,
+      iuds,
       dateFrom,
       dateTo,
       pageSize,
@@ -94,7 +94,7 @@ public class DebtPositionExportProcessingService extends SplitByIpaCodeBaseExpor
     LocalDateTime lastExtractionDateTime = lastExtractionDate.toLocalDateTime();
     List<DebtPosition> cancelledDebtPositions = debtPositionDao.findCancelledDebtPositions(
       ipaCode,
-      iuvs,
+      iuds,
       dateFrom,
       dateTo,
       pageSize,
