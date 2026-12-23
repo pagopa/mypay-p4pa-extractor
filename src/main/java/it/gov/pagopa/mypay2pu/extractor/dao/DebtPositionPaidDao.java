@@ -36,7 +36,7 @@ public class DebtPositionPaidDao {
   }
 
   public List<DebtPositionPaid> findByFilters(String codIpaEnte,
-                                               List<String> iuvs,
+                                               List<String> iuds,
                                                OffsetDateTime createdFrom,
                                                OffsetDateTime createdTo,
                                                int limit,
@@ -46,22 +46,22 @@ public class DebtPositionPaidDao {
     }
     return mp4JdbcTemplate.query(
       findByFiltersSql,
-      buildParams(codIpaEnte, iuvs, createdFrom, createdTo, limit, offset),
+      buildParams(codIpaEnte, iuds, createdFrom, createdTo, limit, offset),
       DEBT_POSITION_PAID_ROW_MAPPER
     );
   }
 
   private MapSqlParameterSource buildParams(String codIpaEnte,
-                                            List<String> iuvs,
+                                            List<String> iuds,
                                             OffsetDateTime createdFrom,
                                             OffsetDateTime createdTo,
                                             int limit,
                                             int offset) {
-    boolean emptyIuvs = CollectionUtils.isEmpty(iuvs);
+    boolean emptyIuds = CollectionUtils.isEmpty(iuds);
     return QueryUtils.buildPaginatedFilterParams(limit, offset)
       .addValue("codIpaEnte", codIpaEnte)
-      .addValue("skipIuvsFilter", emptyIuvs)
-      .addValue("iuvs", emptyIuvs ? Collections.singletonList(null) : iuvs)
+      .addValue("skipIudsFilter", emptyIuds)
+      .addValue("iuds", emptyIuds ? Collections.singletonList(null) : iuds)
       .addValue("skipCreatedFromFilter", createdFrom == null)
       .addValue("createdFrom", DateTimeUtils.toLocalDateTime(createdFrom))
       .addValue("skipCreatedToFilter", createdTo == null)

@@ -66,13 +66,13 @@ public class DebtPositionPaidExportProcessingService
                                                 int pageSize,
                                                 int offset) {
     ExtractionFilters filters = request.getFilters();
-    List<String> iuvs = LogicalKeyParser.parseValues(filters != null ? filters.getLogicalKey() : null);
+    List<String> iuds = LogicalKeyParser.parseValues(filters != null ? filters.getLogicalKey() : null);
     OffsetDateTime dateFrom = filters != null ? filters.getDateFrom() : null;
     OffsetDateTime dateTo = filters != null ? filters.getDateTo() : null;
 
     return debtPositionPaidDao.findByFilters(
       ipaCode,
-      iuvs,
+      iuds,
       dateFrom,
       dateTo,
       pageSize,
