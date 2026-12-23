@@ -16,12 +16,9 @@ FROM mygov_accertamento a
 JOIN mygov_accertamento_dettaglio ad
   ON ad.mygov_accertamento_id = a.mygov_accertamento_id
 WHERE ad.cod_ipa_ente = :ipaCode
-  AND (:skipAssessmentCodesFilter = TRUE OR a.de_nome_accertamento IN (:assessmentCodes))
+  AND (:skipAssessmentCodesFilter = TRUE OR ad.cod_accertamento IN (:assessmentCodes))
   AND (:skipDateFromFilter = TRUE OR a.dt_ultima_modifica >= :dateFrom)
-  AND (
-    :skipDateToFilter = TRUE
-    OR a.dt_ultima_modifica < :dateTo
-  )
+  AND (:skipDateToFilter = TRUE OR a.dt_ultima_modifica < :dateTo)
 ORDER BY a.de_nome_accertamento, ad.cod_iuv
 LIMIT :limit
 OFFSET COALESCE(:offset, 0);

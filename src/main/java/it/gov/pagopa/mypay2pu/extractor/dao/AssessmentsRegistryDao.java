@@ -36,7 +36,7 @@ public class AssessmentsRegistryDao {
 
   public List<AssessmentsRegistry> findByFilters(String ipaCode,
                                          OffsetDateTime lastExtractionDate,
-                                         List<String> debtPositionTypeOrgCodes,
+                                         List<String> assessmentCodes,
                                          OffsetDateTime dateFrom,
                                          OffsetDateTime dateTo,
                                          int limit,
@@ -45,7 +45,7 @@ public class AssessmentsRegistryDao {
       findByFiltersSql,
       buildParams(
         ipaCode,
-        debtPositionTypeOrgCodes,
+        assessmentCodes,
         QueryUtils.resolveDateFrom(lastExtractionDate, dateFrom),
         dateTo,
         limit,
@@ -56,19 +56,19 @@ public class AssessmentsRegistryDao {
   }
 
   private MapSqlParameterSource buildParams(String ipaCode,
-                                            List<String> debtPositionTypeOrgCodes,
+                                            List<String> assessmentCodes,
                                             OffsetDateTime dateFrom,
                                             OffsetDateTime dateTo,
                                             int limit,
                                             int offset) {
-    boolean isEmptyCollection = CollectionUtils.isEmpty(debtPositionTypeOrgCodes);
+    boolean isEmptyCollection = CollectionUtils.isEmpty(assessmentCodes);
     return QueryUtils.buildPaginatedFilterParams(limit, offset)
       .addValue("ipaCode", ipaCode)
       .addValue("dateFrom", dateFrom)
       .addValue("skipDateFromFilter", dateFrom == null)
       .addValue("dateTo", dateTo)
       .addValue("skipDateToFilter", dateTo == null)
-      .addValue("skipDebtPositionTypeOrgCodesFilter", isEmptyCollection)
-      .addValue("debtPositionTypeOrgCodes", isEmptyCollection ? Collections.singletonList(null) : debtPositionTypeOrgCodes);
+      .addValue("skipAssessmentCodesFilter", isEmptyCollection)
+      .addValue("assessmentCodes", isEmptyCollection ? Collections.singletonList(null) : assessmentCodes);
   }
 }

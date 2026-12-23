@@ -48,8 +48,8 @@ class AssessmentsRegistryDaoTest {
       "skipDateFromFilter",
       "dateTo",
       "skipDateToFilter",
-      "skipDebtPositionTypeOrgCodesFilter",
-      "debtPositionTypeOrgCodes",
+      "skipAssessmentCodesFilter",
+      "assessmentCodes",
       "limit",
       "offset"
     );
@@ -58,7 +58,7 @@ class AssessmentsRegistryDaoTest {
   }
 
   @Test
-  void givenNoDebtPositionTypeOrgCodesAndNoDateRangeWhenFindByFiltersThenUseIncrementalFilterParams() {
+  void givenNoAssessmentCodesAndNoDateRangeWhenFindByFiltersThenUseIncrementalFilterParams() {
     AssessmentsRegistryDao dao = buildDao();
     OffsetDateTime lastExtractionDate = OffsetDateTime.of(
       LocalDateTime.of(2026, Month.JANUARY, 1, 0, 0),
@@ -72,8 +72,8 @@ class AssessmentsRegistryDaoTest {
             && lastExtractionDate.equals(params.getValue("dateFrom"))
             && Boolean.FALSE.equals(params.getValue("skipDateFromFilter"))
             && Boolean.TRUE.equals(params.getValue("skipDateToFilter"))
-            && Boolean.TRUE.equals(params.getValue("skipDebtPositionTypeOrgCodesFilter"))
-            && Collections.singletonList(null).equals(params.getValue("debtPositionTypeOrgCodes"))
+            && Boolean.TRUE.equals(params.getValue("skipAssessmentCodesFilter"))
+            && Collections.singletonList(null).equals(params.getValue("assessmentCodes"))
             && params.getValue("dateTo") == null
             && Integer.valueOf(50).equals(params.getValue("limit"))
             && Integer.valueOf(0).equals(params.getValue("offset"))
@@ -90,9 +90,9 @@ class AssessmentsRegistryDaoTest {
   }
 
   @Test
-  void givenDebtPositionTypeOrgCodesAndDateRangeWhenFindByFiltersThenApplyBothFilters() {
+  void givenAssessmentCodesAndDateRangeWhenFindByFiltersThenApplyBothFilters() {
     AssessmentsRegistryDao dao = buildDao();
-    List<String> debtPositionTypeOrgCodes = List.of("TYPE-1", "TYPE-2");
+    List<String> assessmentCodes = List.of("TYPE-1", "TYPE-2");
     OffsetDateTime from = OffsetDateTime.of(
       LocalDateTime.of(2026, Month.JANUARY, 10, 0, 0),
       ZoneOffset.UTC
@@ -109,8 +109,8 @@ class AssessmentsRegistryDaoTest {
         "IPA1".equals(params.getValue("ipaCode"))
             && Boolean.FALSE.equals(params.getValue("skipDateFromFilter"))
             && Boolean.FALSE.equals(params.getValue("skipDateToFilter"))
-            && Boolean.FALSE.equals(params.getValue("skipDebtPositionTypeOrgCodesFilter"))
-            && debtPositionTypeOrgCodes.equals(params.getValue("debtPositionTypeOrgCodes"))
+            && Boolean.FALSE.equals(params.getValue("skipAssessmentCodesFilter"))
+            && assessmentCodes.equals(params.getValue("assessmentCodes"))
             && from.equals(params.getValue("dateFrom"))
           && to.equals(params.getValue("dateTo"))
           && Integer.valueOf(25).equals(params.getValue("limit"))
@@ -121,14 +121,14 @@ class AssessmentsRegistryDaoTest {
     )).thenReturn(List.of());
 
     List<AssessmentsRegistry> result = dao.findByFilters(
-      "IPA1", lastExtractionDate, debtPositionTypeOrgCodes, from, to, 25, 10
+      "IPA1", lastExtractionDate, assessmentCodes, from, to, 25, 10
     );
 
     assertEquals(List.of(), result);
   }
 
   @Test
-  void givenEmptyDebtPositionTypeOrgCodesAndDateRangeWhenFindByFiltersThenSkipCodesFilter() {
+  void givenEmptyAssessmentCodesAndDateRangeWhenFindByFiltersThenSkipCodesFilter() {
     AssessmentsRegistryDao dao = buildDao();
     OffsetDateTime from = OffsetDateTime.of(
       LocalDateTime.of(2026, Month.JANUARY, 10, 0, 0),
@@ -144,8 +144,8 @@ class AssessmentsRegistryDaoTest {
       ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
         Boolean.FALSE.equals(params.getValue("skipDateFromFilter"))
           && Boolean.FALSE.equals(params.getValue("skipDateToFilter"))
-          && Boolean.TRUE.equals(params.getValue("skipDebtPositionTypeOrgCodesFilter"))
-        && Collections.singletonList(null).equals(params.getValue("debtPositionTypeOrgCodes"))
+          && Boolean.TRUE.equals(params.getValue("skipAssessmentCodesFilter"))
+        && Collections.singletonList(null).equals(params.getValue("assessmentCodes"))
         && from.equals(params.getValue("dateFrom"))
         && to.equals(params.getValue("dateTo"))
         && params.getValues().size() == 9
