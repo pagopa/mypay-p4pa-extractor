@@ -49,8 +49,8 @@ class DebtPositionPaidDaoTest {
   void testSqlParameters() {
     List<String> parameters = List.of(
       "codIpaEnte",
-      "skipIuvsFilter",
-      "iuvs",
+      "skipIudsFilter",
+      "iuds",
       "skipCreatedFromFilter",
       "createdFrom",
       "skipCreatedToFilter",
@@ -78,8 +78,8 @@ class DebtPositionPaidDaoTest {
       eq(FIND_BY_FILTERS_SQL),
       ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
         "IPA1".equals(params.getValue("codIpaEnte"))
-          && Boolean.FALSE.equals(params.getValue("skipIuvsFilter"))
-          && List.of("IUV-1").equals(params.getValue("iuvs"))
+          && Boolean.FALSE.equals(params.getValue("skipIudsFilter"))
+          && List.of("IUD-1").equals(params.getValue("iuds"))
           && Boolean.FALSE.equals(params.getValue("skipCreatedFromFilter"))
           && createdFrom.toLocalDateTime().equals(params.getValue("createdFrom"))
           && Boolean.FALSE.equals(params.getValue("skipCreatedToFilter"))
@@ -91,7 +91,7 @@ class DebtPositionPaidDaoTest {
     )).thenReturn(List.of());
 
     List<DebtPositionPaid> result = dao.findByFilters(
-      "IPA1", List.of("IUV-1"), createdFrom, createdTo, 50, 100
+      "IPA1", List.of("IUD-1"), createdFrom, createdTo, 50, 100
     );
 
     assertEquals(List.of(), result);
@@ -149,8 +149,8 @@ class DebtPositionPaidDaoTest {
       eq(FIND_BY_FILTERS_SQL),
       ArgumentMatchers.<MapSqlParameterSource>argThat(params ->
         "IPA1".equals(params.getValue("codIpaEnte"))
-          && Boolean.TRUE.equals(params.getValue("skipIuvsFilter"))
-          && Collections.singletonList(null).equals(params.getValue("iuvs"))
+          && Boolean.TRUE.equals(params.getValue("skipIudsFilter"))
+          && Collections.singletonList(null).equals(params.getValue("iuds"))
           && Boolean.TRUE.equals(params.getValue("skipCreatedFromFilter"))
           && params.getValue("createdFrom") == null
           && Boolean.TRUE.equals(params.getValue("skipCreatedToFilter"))
@@ -180,7 +180,7 @@ class DebtPositionPaidDaoTest {
     ));
     assertTrue(sql.contains("de_status.cod_stato = 'COMPLETATO'"));
     assertTrue(sql.contains("flow_status.cod_stato = 'CARICATO'"));
-    assertTrue(sql.contains(":skipIuvsFilter = TRUE OR de.cod_rp_silinviarp_id_univoco_versamento IN (:iuvs)"));
+    assertTrue(sql.contains(":skipIudsFilter = TRUE OR de.cod_iud IN (:iuds)"));
     assertTrue(sql.contains("de.dt_creazione >= :createdFrom"));
     assertTrue(sql.contains("de.dt_creazione < :createdTo"));
   }
